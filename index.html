@@ -1823,6 +1823,19 @@ Plano de saúde 95,50</textarea>
       </div>
     </section>
 
+    <!-- GUIAS (páginas próprias para busca) -->
+    <section class="faq-section" aria-label="Guias do Direitos Claros">
+      <h2 class="section-h2">Guias em português claro</h2>
+      <p class="section-desc">Explicações completas, uma por assunto, para ler e compartilhar.</p>
+      <div class="tools-grid">
+        <a class="tool-card" href="/cpf-ou-cnpj-2027/" style="text-decoration:none"><h3>CPF ou CNPJ em 2027?</h3><p class="tool-rule">Compare MEI, nanoempreendedor, CNPJ técnico e Simples antes de decidir.</p></a>
+        <a class="tool-card" href="/calculadora-de-rescisao/" style="text-decoration:none"><h3>Calculadora de rescisão</h3><p class="tool-rule">Quanto você recebe ao sair do emprego, verba por verba.</p></a>
+        <a class="tool-card" href="/conferidor-de-contracheque/" style="text-decoration:none"><h3>Conferidor de contracheque</h3><p class="tool-rule">Confira os descontos do holerite em PDF, sem enviar nada.</p></a>
+        <a class="tool-card" href="/teto-do-mei-2027/" style="text-decoration:none"><h3>Teto do MEI em 2027</h3><p class="tool-rule">R$ 110 mil por ano: como o limite funciona e o que acontece se passar.</p></a>
+        <a class="tool-card" href="/nanoempreendedor/" style="text-decoration:none"><h3>Nanoempreendedor</h3><p class="tool-rule">Menos de R$ 55 mil/ano: a dispensa do IBS/CBS explicada.</p></a>
+      </div>
+    </section>
+
     <!-- FAQ ACORDEÃO -->
     <section class="faq-section" aria-label="Perguntas frequentes">
       <h2 class="section-h2">Perguntas frequentes</h2>
@@ -2024,6 +2037,7 @@ Plano de saúde 95,50</textarea>
           });
           const panel = $("panel-" + tab);
           panel.classList.add("active", goingRight ? "slide-right" : "slide-left");
+          try { history.replaceState(null, "", "#" + tab); } catch (_) {}
         });
       });
 
@@ -2034,6 +2048,15 @@ Plano de saúde 95,50</textarea>
       requestAnimationFrame(() => {
         $("tabsTrack").scrollLeft = 0;
         updateTabSlider();
+        const hashTab = (location.hash || "").replace("#", "");
+        if (TAB_ORDER.includes(hashTab) && hashTab !== "rescisao") {
+          const btn = document.querySelector('.tab-btn[data-tab="' + hashTab + '"]');
+          if (btn) {
+            btn.click();
+            const shell = document.querySelector(".tabs-shell");
+            if (shell) shell.scrollIntoView({ block: "start" });
+          }
+        }
       });
 
       /* ======================================================================
