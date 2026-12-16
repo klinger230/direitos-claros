@@ -957,6 +957,30 @@
     #cmpOccDrop { max-width:100%; box-sizing:border-box; }
     #cmpOccDrop button { min-width:0; }
     #cmpOccDrop button span:first-child { min-width:0; overflow-wrap:anywhere; }
+    /* Comparativo CPF/CNPJ: o menor custo salta aos olhos em verde;
+       os demais caminhos em vermelho (o maior custo, vermelho forte).
+       Selo em texto sempre presente: não depende só da cor. */
+    #cmpOut .cmp-card { min-width:0; }
+    #cmpOut .cmp-badge { display:inline-block; align-self:flex-start; max-width:100%; padding:5px 12px; border-radius:999px; font-size:12.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+    #cmpOut .cmp-card .cmp-valor { font-size:1.55em; font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+    #cmpOut .cmp-card--best { background:#047857; background:linear-gradient(135deg,#047857,#059669); border:3px solid #065F46; box-shadow:0 14px 34px rgba(4,120,87,.38); }
+    #cmpOut .cmp-card--best h3 { color:#FFFFFF; font-size:18px; }
+    #cmpOut .cmp-card--best .cmp-valor { color:#FFFFFF; }
+    #cmpOut .cmp-card--best p { color:#ECFDF5; }
+    #cmpOut .cmp-card--best .cmp-badge { background:#FFFFFF; color:#065F46; box-shadow:0 4px 14px rgba(6,95,70,.35); }
+    #cmpOut .cmp-card--bad { background:#FEF2F2; border:2px solid #F87171; }
+    #cmpOut .cmp-card--bad h3 { color:#7F1D1D; }
+    #cmpOut .cmp-card--bad .cmp-valor { color:#B91C1C; }
+    #cmpOut .cmp-card--bad p { color:#7F1D1D; }
+    #cmpOut .cmp-card--bad .cmp-badge { background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5; }
+    #cmpOut .cmp-card--worst { background:#B91C1C; background:linear-gradient(135deg,#991B1B,#DC2626); border:3px solid #7F1D1D; box-shadow:0 14px 34px rgba(185,28,28,.32); }
+    #cmpOut .cmp-card--worst h3 { color:#FFFFFF; font-size:18px; }
+    #cmpOut .cmp-card--worst .cmp-valor { color:#FFFFFF; }
+    #cmpOut .cmp-card--worst p { color:#FEF2F2; }
+    #cmpOut .cmp-card--worst .cmp-badge { background:#FFFFFF; color:#991B1B; box-shadow:0 4px 14px rgba(127,29,29,.35); }
+    #cmpOut .cmp-card--na { background:#F8FAFC; border:2px dashed #CBD5E1; }
+    #cmpOut .cmp-card--na h3, #cmpOut .cmp-card--na .cmp-valor { color:#64748B; }
+    #cmpOut .cmp-card--na .cmp-badge { background:#E2E8F0; color:#475569; }
 
     /* ==========================================================================
        ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
@@ -2127,7 +2151,13 @@ Plano de saúde 95,50</textarea>
         ];
         const vals=cards.map(c=>c[1]).filter(v=>v!==null);
         const min=Math.min(...vals),max=Math.max(...vals);
-        document.getElementById("cmpOut").innerHTML=cards.map(c=>'<div class="tool-card"><h3>'+c[0]+(c[1]===min?' · MENOR CUSTO':c[1]===max&&vals.length>1?' · MAIOR CUSTO':'')+'</h3><p style="font-size:1.4em;font-weight:700">'+(c[1]===null?"Não se aplica":fmt(c[1])+" /mês")+'</p><p>'+c[2]+'</p></div>').join("");
+        document.getElementById("cmpOut").innerHTML=cards.map(c=>{
+          const menor=c[1]!==null&&c[1]===min;
+          const maior=c[1]!==null&&c[1]===max&&vals.length>1&&!menor;
+          const cls=c[1]===null?"cmp-card--na":menor?"cmp-card--best":maior?"cmp-card--worst":"cmp-card--bad";
+          const selo=c[1]===null?"Não se aplica neste caso":menor?"★ Menor custo · melhor opção":maior?"Maior custo":"Custa mais";
+          return '<div class="tool-card cmp-card '+cls+'"><span class="cmp-badge">'+selo+'</span><h3>'+c[0]+'</h3><p class="cmp-valor">'+(c[1]===null?"Não se aplica":fmt(c[1])+" /mês")+'</p><p>'+c[2]+'</p></div>';
+        }).join("");
         ultimoCmp={fat:fat,ano:ano,mei:mei,red:red,cards:cards,min:min,verdict:meiOk?("Regularizar como MEI custaria cerca de "+fmt(tecnico-meiVal)+" a menos por mês que ficar no CPF/CNPJ técnico neste exemplo."):("Neste exemplo, a empresa no Simples custaria cerca de "+fmt(tecnico-simples)+" a menos por mês que o CNPJ técnico. Confira com um contador antes de abrir.")};
         document.getElementById("cmpVerdict").textContent=meiOk?("Regularizar como MEI custaria cerca de "+fmt(tecnico-meiVal)+" a menos por mês que ficar no CPF/CNPJ técnico neste exemplo."):("Neste exemplo, a empresa no Simples custaria cerca de "+fmt(tecnico-simples)+" a menos por mês que o CNPJ técnico. Confira com um contador antes de abrir.");
       }
@@ -2263,24 +2293,32 @@ Plano de saúde 95,50</textarea>
         const maxC=Math.max.apply(null,vals);
         u.cards.forEach(function(c){
           const menor=c[1]!==null&&c[1]===u.min;
-          const maior=c[1]!==null&&c[1]===maxC&&vals.length>1;
-          ctx.fillStyle=menor?"#ECFDF5":"#F8FAFC";
+          const maior=c[1]!==null&&c[1]===maxC&&vals.length>1&&!menor;
+          const na=c[1]===null;
+          /* Mesmo destaque da tela: menor verde forte, maior vermelho forte,
+             intermediários vermelho claro, não se aplica cinza. */
+          ctx.fillStyle=menor?"#047857":maior?"#B91C1C":na?"#F1F5F9":"#FEF2F2";
           rr(X,y,LARG,102,24);ctx.fill();
-          ctx.strokeStyle=menor?"#059669":"#E2E8F0";ctx.lineWidth=menor?4:2;
+          ctx.strokeStyle=menor?"#065F46":maior?"#7F1D1D":na?"#CBD5E1":"#F87171";
+          ctx.lineWidth=(menor||maior)?5:3;
           rr(X,y,LARG,102,24);ctx.stroke();
-          ctx.fillStyle="#0F172A";ctx.font="700 40px "+FONTE;ctx.textAlign="left";
+          const corTexto=(menor||maior)?"#FFFFFF":na?"#64748B":"#7F1D1D";
+          ctx.fillStyle=corTexto;ctx.font="700 40px "+FONTE;ctx.textAlign="left";
           ctx.fillText(c[0],X+32,y+46);
-          if(menor||maior){
-            ctx.font="800 26px "+FONTE;
-            ctx.fillStyle=menor?"#047857":"#B91C1C";
-            ctx.fillText(menor?"MENOR CUSTO":"MAIOR CUSTO",X+32,y+82);
-          }
+          /* Selo em retângulinho chamativo (não depende só da cor) */
+          const selo=na?"NÃO SE APLICA":menor?"★ MENOR CUSTO · MELHOR OPÇÃO":maior?"MAIOR CUSTO":"CUSTA MAIS";
+          ctx.font="800 25px "+FONTE;
+          const largSelo=ctx.measureText(selo).width+36;
+          ctx.fillStyle=(menor||maior)?"#FFFFFF":na?"#E2E8F0":"#FEE2E2";
+          rr(X+32,y+58,largSelo,36,18);ctx.fill();
+          ctx.fillStyle=menor?"#065F46":maior?"#991B1B":na?"#475569":"#991B1B";
+          ctx.fillText(selo,X+50,y+84);
           ctx.font="700 40px "+FONTE;
           const largNome=ctx.measureText(c[0]).width;
           ctx.textAlign="right";
-          ctx.fillStyle=c[1]===null?"#64748B":menor?"#047857":"#0F172A";
-          const textoValor=c[1]===null?"Não se aplica":fmt(c[1])+"/mês";
-          fonteQueCabe(textoValor,"800",c[1]===null?36:46,LARG-96-largNome);
+          ctx.fillStyle=na?"#64748B":(menor||maior)?"#FFFFFF":"#B91C1C";
+          const textoValor=na?"Não se aplica":fmt(c[1])+"/mês";
+          fonteQueCabe(textoValor,"800",na?36:46,LARG-96-largNome);
           ctx.fillText(textoValor,X+LARG-32,y+66);
           ctx.textAlign="left";
           y+=118;
