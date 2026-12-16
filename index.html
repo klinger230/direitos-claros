@@ -1437,9 +1437,34 @@
       /* Escopo escolhido pelos botões de imprimir da aba Rescisão & Férias:
          demonstrativo sozinho, calculadora de dias sozinha ou os dois.
          Sem classe de escopo (Ctrl+P), imprime a ferramenta ativa inteira. */
+      body.print-demonstrativo .tab-panel:not(#panel-rescisao),
+      body.print-dias .tab-panel:not(#panel-rescisao),
+      body.print-ambos .tab-panel:not(#panel-rescisao) { display: none !important; }
+      body.print-demonstrativo #panel-rescisao,
+      body.print-dias #panel-rescisao,
+      body.print-ambos #panel-rescisao { display: block !important; }
       body.print-demonstrativo #calculadora-dias { display: none !important; }
       body.print-dias #demonstrativo-card { display: none !important; }
       body.print-dias .dias-card { margin-top: 0 !important; }
+      /* Escopo do botão "Imprimir conferência": só a conferência do
+         contracheque — caixinhas, salário de referência, descontos,
+         total/status e pontos de atenção. Fora: título/descrição da
+         ferramenta, instruções de foto, caixa editável crua e a nota
+         longa das caixinhas (explicação de tela). O CPF sai como está
+         na tela: mascarado, salvo se a pessoa clicou em mostrar. */
+      body.print-contracheque #panel-contracheque .section-h2,
+      body.print-contracheque #panel-contracheque .section-desc,
+      body.print-contracheque #ccFotoStatus,
+      body.print-contracheque .cc-desc-field,
+      body.print-contracheque .cc-cabecalho-nota { display: none !important; }
+      body.print-contracheque .tab-panel:not(#panel-contracheque) { display: none !important; }
+      body.print-contracheque #panel-contracheque { display: block !important; }
+      .alert-box {
+        background: #FFFFFF !important;
+        border: 1px solid #94A3B8 !important;
+        color: #000000 !important;
+        break-inside: avoid;
+      }
       /* Duas colunas viram uma no papel: grade fragmentada gera página em branco */
       .two-col { display: block !important; }
       .two-col > * + * { margin-top: 18px; }
@@ -1460,7 +1485,10 @@
         print-color-adjust: exact;
       }
       textarea { height: auto !important; overflow: visible !important; }
-      .cc-cabecalho-grid { grid-template-columns: 1fr 1fr !important; }
+      /* Caixinhas em lista no papel: grade de 2 colunas espremia os
+         valores em alguns motores de impressão */
+      .cc-cabecalho-grid { display: block !important; }
+      .cc-cabecalho-grid > * { margin-bottom: 8px; }
       .cc-cabecalho .kpi-box-val { overflow-wrap: break-word; word-break: normal; }
       input[type="checkbox"], input[type="radio"] {
         accent-color: #14532D;
@@ -1755,13 +1783,13 @@
           <div class="ocr-progress" id="ccOcrProgress"><div class="ocr-bar"><i></i></div><span></span></div>
           <p class="import-status" id="ccFotoStatus">Sem PDF? Tire uma foto bem de frente, com boa luz e o papel inteiro aparecendo, ou escolha uma imagem da galeria. A foto é lida aqui no aparelho. Se a foto estiver torta ou escura, alguma letra ou número pode sair errado: confira os descontos na caixinha abaixo e corrija o que precisar antes de confiar no total.</p>
 
-          <div class="field" style="margin-bottom:14px">
+          <div class="field cc-salref-field" style="margin-bottom:14px">
             <label for="ccSalRef">Salário bruto de referência (R$) — opcional</label>
             <input id="ccSalRef" type="number" min="0" step="50" value="2500" placeholder="Ex: 2500">
             <p class="import-status" id="ccSalRefNota" hidden></p>
           </div>
 
-          <div class="field">
+          <div class="field cc-desc-field">
             <label for="ccDesc">Descontos (um por linha: nome e valor)</label>
             <textarea id="ccDesc" rows="5">INSS 180,00
 Vale transporte 120,00
@@ -1814,6 +1842,10 @@ Plano de saúde 95,50</textarea>
               </thead>
               <tbody id="ccTabela"></tbody>
             </table>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" id="btnPrintContracheque" style="width:100%;min-height:48px">Imprimir conferência</button>
           </div>
         </div>
       </div>
@@ -2211,7 +2243,8 @@ Plano de saúde 95,50</textarea>
       const ESCOPOS_IMPRESSAO = {
         "print-demonstrativo": "Demonstrativo de rescisão e férias",
         "print-dias": "Calculadora de dias",
-        "print-ambos": "Demonstrativo e calculadora de dias"
+        "print-ambos": "Demonstrativo e calculadora de dias",
+        "print-contracheque": "Conferência de contracheque"
       };
       function atualizarCabecalhoImpressao() {
         const escopo = Object.keys(ESCOPOS_IMPRESSAO).find(c => document.body.classList.contains(c));
@@ -2387,6 +2420,7 @@ Plano de saúde 95,50</textarea>
       $("btnPrintRescisao").addEventListener("click", () => imprimirComEscopo("print-demonstrativo"));
       $("btnPrintAmbos").addEventListener("click", () => imprimirComEscopo("print-ambos"));
       $("btnPrintDias").addEventListener("click", () => imprimirComEscopo("print-dias"));
+      $("btnPrintContracheque").addEventListener("click", () => imprimirComEscopo("print-contracheque"));
 
       /* ======================================================================
          CALCULADORA DE DIAS (abaixo da rescisão, mesma aba)
