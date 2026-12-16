@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#047857"/>
-  <rect x="36" y="36" width="440" height="440" rx="88" fill="none" stroke="#A7F3D0" stroke-width="10" opacity="0.55"/>
-  <path d="M150 268 L226 344 L368 178" fill="none" stroke="#FFFFFF" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Ícone oficial do Gemini (cabeçalho do site): escudo com balança da justiça -->
+  <rect width="512" height="512" rx="148" fill="#ECFDF5"/>
+  <rect x="10" y="10" width="492" height="492" rx="138" fill="none" stroke="#A7F3D0" stroke-width="20"/>
+  <path d="M256 101 L384 151 V253 C384 329 329 388 256 411 C183 388 128 329 128 253 V151 Z" fill="#059669" fill-opacity="0.14" stroke="#059669" stroke-width="30" stroke-linejoin="round"/>
+  <line x1="256" y1="168" x2="256" y2="317" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
+  <line x1="182" y1="209" x2="330" y2="209" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
+  <path d="M182 209 L159 263 H205 Z" fill="#059669"/>
+  <path d="M330 209 L307 263 H353 Z" fill="#059669"/>
+  <line x1="216" y1="317" x2="296" y2="317" stroke="#059669" stroke-width="30" stroke-linecap="round"/>
 </svg>
