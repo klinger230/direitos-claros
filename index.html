@@ -1681,6 +1681,7 @@
           <div class="field" style="margin-bottom:14px">
             <label for="ccSalRef">Salário bruto de referência (R$) — opcional</label>
             <input id="ccSalRef" type="number" min="0" step="50" value="2500" placeholder="Ex: 2500">
+            <p class="import-status" id="ccSalRefNota" hidden></p>
           </div>
 
           <div class="field">
@@ -2503,20 +2504,35 @@ Plano de saúde 95,50</textarea>
         return pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
       }
 
-      /* Texto embutido do PDF. Devolve "" se for só imagem escaneada. */
+      /* Texto embutido do PDF, agrupado por LINHA usando as coordenadas
+         de cada pedaço de texto (transform[4]=x, transform[5]=y): a ordem
+         crua do arquivo mistura as colunas (Vencimentos x Descontos) e o
+         conferidor perdia qual valor era de qual coluna. Agrupando por y
+         e ordenando por x, cada linha sai como está no papel, da esquerda
+         para a direita. Devolve "" se for só imagem escaneada. */
       async function extrairTextoDoc(doc) {
-        let txt = "";
+        const linhasDoc = [];
         for (let i = 1; i <= doc.numPages; i++) {
           const pg = await doc.getPage(i);
           const tc = await pg.getTextContent();
-          let linha = "";
-          tc.items.forEach(x => {
-            linha += x.str + " ";
-            if (x.hasEOL) { txt += linha.trim() + "\n"; linha = ""; }
+          const itens = tc.items.filter(x => x.str && x.str.trim());
+          if (!itens.length) continue;
+          const linhas = [];
+          itens.forEach(x => {
+            const y = x.transform ? x.transform[5] : 0;
+            const xPos = x.transform ? x.transform[4] : 0;
+            let linha = linhas.find(l => Math.abs(l.y - y) <= 2.5);
+            if (!linha) { linha = { y, partes: [] }; linhas.push(linha); }
+            linha.partes.push({ x: xPos, str: x.str });
           });
-          if (linha.trim()) txt += linha.trim() + "\n";
+          linhas.sort((a, b) => b.y - a.y).forEach(l => {
+            const texto = l.partes.sort((a, b) => a.x - b.x)
+              .map(parte => parte.str.trim()).filter(Boolean).join(" ")
+              .replace(/\s{2,}/g, " ").trim();
+            if (texto) linhasDoc.push(texto);
+          });
         }
-        return txt.trim();
+        return linhasDoc.join("\n").trim();
       }
 
       async function extrairTextoPdf(file) {
@@ -2550,7 +2566,7 @@ Plano de saúde 95,50</textarea>
          a caixinha não aparece — nunca chuta. */
       const RE_CNPJ = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/;
       const RE_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
-      const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|funcion[aá]rio|\bpis\b|ctps/i;
+      const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|emprego|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|m[êe]s\/ano|funcion[aá]rio|nome\s+servidor|\bpis\b|ctps|local\s+pagamento|ref\.?\s*salarial|demonstrativo|recibo de pagamento|prefeitura|c[aâ]mara municipal|\bcep\b|fone|telefone|endere[cç]o/i;
 
       /* OCR às vezes lê o rótulo na mesma linha como resíduo no fim do
          nome ("EMPRESA EXEMPLO LTDA CNP)"). Remove só esse sufixo de
@@ -2574,6 +2590,15 @@ Plano de saúde 95,50</textarea>
         if (mCnpj) cab.cnpj = mCnpj[0];
         const mCpf = txt.match(RE_CPF);
         if (mCpf) cab.cpf = mCpf[0];
+        else {
+          /* CPF sem pontuação, como vem no holerite de prefeitura:
+             "CPF: 00000000000" — guarda formatado, exibição mascarada. */
+          const mCpfCru = txt.match(/\bcpf\b[^0-9]{0,10}(\d{11})\b/i);
+          if (mCpfCru) {
+            const d = mCpfCru[1];
+            cab.cpf = d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6, 9) + "-" + d.slice(9);
+          }
+        }
         const mAdm = txt.match(/admiss[aã]o[^0-9]{0,20}(\d{2}\/\d{2}(?:\/\d{2,4})?)/i);
         if (mAdm) cab.admissao = mAdm[1];
         /* Empresa sem rótulo, na mesma linha do CNPJ:
@@ -2583,6 +2608,17 @@ Plano de saúde 95,50</textarea>
             if (!RE_CNPJ.test(l)) continue;
             const antes = limparNomeEmpresa(l.split(/cnpj/i)[0]);
             if (antes && antes.length >= 3 && !/^\d/.test(antes)) { cab.empresa = antes; break; }
+          }
+        }
+        /* Órgão público em linha própria, CNPJ em outra linha:
+           "Prefeitura Municipal de Assis" */
+        if (!cab.empresa) {
+          for (const l of linhasTxt) {
+            if (/^(prefeitura|c[aâ]mara|governo|autarquia|fundac[aã]o|instituto)\b/i.test(l)
+                && l.length <= 80 && !/\d+,\d{2}/.test(l)) {
+              cab.empresa = limparNomeEmpresa(l.replace(/\s+\d{2}\/\d{4}\s*$/, ""));
+              break;
+            }
           }
         }
         const campoRotulo = (rotulos, parar) => {
@@ -2596,13 +2632,29 @@ Plano de saúde 95,50</textarea>
           }
           return null;
         };
-        const func = campoRotulo("funcion[aá]rio|empregado|nome", /\s+(matr[ií]cula|cargo|cpf|admiss)/i);
-        if (func && !/\d{3}\.\d{3}/.test(func)) cab.funcionario = func;
-        const cargo = campoRotulo("cargo|fun[cç][aã]o", /\s+(cpf|admiss|matr[ií]cula|departamento)/i);
-        if (cargo) cab.cargo = cargo;
+        /* "Nome Servidor: FULANO Matricula: ..." — o nome, não "Servidor". */
+        const func = campoRotulo("nome\s+(?:do\s+)?servidor|nome\s+do\s+funcion[aá]rio|funcion[aá]rio|empregado|servidor|nome",
+          /\s+(matr[ií]cula|cargo|emprego|cpf|admiss|departamento)/i);
+        if (func && !/\d{3}\.\d{3}/.test(func) && !/^servidor$/i.test(func)) cab.funcionario = func;
+        let cargo = campoRotulo("emprego|cargo|fun[cç][aã]o", /\s+(cpf|admiss|matr[ií]cula|departamento)/i);
+        if (cargo) {
+          /* "1012 - Auxiliar de Organização Escolar II" -> só o cargo. */
+          cargo = cargo.replace(/^\d+\s*[-–—]\s*/, "").trim();
+          if (cargo) cab.cargo = cargo;
+        }
         const mMes = txt.match(/m[êe]s\s+de\s+refer[êe]ncia[^0-9]{0,15}(\d{2}\/\d{4})/i)
-          || txt.match(/compet[êe]ncia[^0-9]{0,15}(\d{2}\/\d{4})/i);
+          || txt.match(/compet[êe]ncia[^0-9]{0,15}(\d{2}\/\d{4})/i)
+          || txt.match(/m[êe]s\/ano[^0-9]{0,30}(\d{2}\/\d{4})/i);
         if (mMes) cab.mesReferencia = mMes[1];
+        else {
+          /* Rótulo numa linha, valor na seguinte ("Mês/Ano" / "02/2026"),
+             ou valor no fim da linha do órgão ("Prefeitura ... 02/2026"). */
+          for (let i = 0; i < linhasTxt.length; i++) {
+            if (!/m[êe]s\/ano/i.test(linhasTxt[i])) continue;
+            const m = (linhasTxt[i] + " " + (linhasTxt[i + 1] || "")).match(/(\d{2}\/\d{4})/);
+            if (m) { cab.mesReferencia = m[1]; break; }
+          }
+        }
         for (const l of linhasTxt) {
           const m = l.match(/^(empresa|empregador|raz[aã]o\s*social)\b\s*[:\-]?\s*(.*)$/i);
           if (!m) continue;
@@ -2661,9 +2713,12 @@ Plano de saúde 95,50</textarea>
         if (cab.cargo) caixa("Cargo", cab.cargo);
         if (cab.mesReferencia) caixa("Mês de referência", cab.mesReferencia);
         /* Rodapé informativo: não é desconto, é informação do papel. */
+        if (cab.salarioBase) caixa("Salário base", cab.salarioBase);
+        if (cab.basePrevidencia) caixa("Base Previdência", cab.basePrevidencia);
         if (cab.baseFgts) caixa("Base de cálculo FGTS", cab.baseFgts);
         if (cab.fgtsMes) caixa("FGTS do mês (depósito da empresa)", cab.fgtsMes);
         if (cab.baseInss) caixa("Base de contribuição INSS", cab.baseInss);
+        if (cab.baseIrrf) caixa("Base IRRF", cab.baseIrrf);
         $("ccCabecalho").hidden = !grid.children.length;
       }
 
@@ -2694,6 +2749,8 @@ Plano de saúde 95,50</textarea>
         const proventos = [];
         const linhas = [];
         let salBase = null;
+        let salAtual = null;
+        let salNota = null;
 
         /* Rodapé informativo, mesmo com dois dados na mesma linha:
            "Base de cálculo FGTS: R$ 2.950,00 FGTS do mês: R$ 236,00" */
@@ -2707,41 +2764,172 @@ Plano de saúde 95,50</textarea>
         if (fgtsMes) cab.fgtsMes = fgtsMes;
         const baseInss = infoApos("(?:base de contribui[cç][aã]o (?:do )?inss|sal[aá]rio base de contribui[cç][aã]o)");
         if (baseInss) cab.baseInss = baseInss;
+        const mSalAtual = txt.match(/sal[aá]rio atual[^0-9]{0,15}(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+        if (mSalAtual) salAtual = valorBR(mSalAtual[1]);
 
-        txt.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+        const todasLinhas = txt.split("\n").map(l => l.trim()).filter(Boolean);
+        const consumidas = new Set();
+        /* Valores em dinheiro da linha, ignorando a coluna Referência:
+           "8,05%" e "12,00 h" têm formato de dinheiro mas são referência,
+           não vencimento nem desconto. */
+        const valoresLinha = l => {
+          const vs = [];
+          const re = /\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g;
+          let m;
+          while ((m = re.exec(l)) !== null) {
+            const depois = l.slice(m.index + m[0].length, m.index + m[0].length + 8);
+            if (/^\s*(%|h\b|horas?\b|dias?\b)/i.test(depois)) continue;
+            vs.push(valorBR(m[0]));
+          }
+          return vs;
+        };
+        const soNumeros = l => /^[\d\s.,/\-]+$/.test(l) && /\d+,\d{2}/.test(l);
+
+        /* Totais com rótulos numa linha e valores na seguinte (holerite
+           de prefeitura): "Total de Vencimentos Total de Descontos" /
+           "3.361,01 175,29". */
+        for (let i = 0; i < todasLinhas.length - 1; i++) {
+          const l = todasLinhas[i];
+          if (!/total de (vencimentos|proventos)/i.test(l) || !/total de descontos/i.test(l)) continue;
+          const vs = valoresLinha(todasLinhas[i + 1]);
+          if (vs.length >= 2) {
+            totais.proventos = vs[vs.length - 2];
+            totais.descontosPapel = vs[vs.length - 1];
+            consumidas.add(i); consumidas.add(i + 1);
+          }
+        }
+
+        /* Rodapé em colunas: rótulos numa linha, valores na seguinte, na
+           mesma ordem. "Salário Base | Base Previdência | Base FGTS |
+           FGTS do Mês | Nº Dependentes | Base IRRF" e embaixo os valores.
+           Cada rótulo conhecido pega o valor da sua posição. */
+        const ROTULOS_RODAPE = [
+          [/sal[aá]rio base/i, "salarioBase"],
+          [/base (?:de )?previd[êe]ncia|base inss/i, "basePrevidencia"],
+          [/base (?:de c[aá]lculo )?(?:do )?fgts/i, "baseFgts"],
+          [/fgts do m[êe]s/i, "fgtsMes"],
+          [/dependentes/i, null],
+          [/base (?:de c[aá]lculo )?(?:do )?irrf|base ir/i, "baseIrrf"]
+        ];
+        for (let i = 0; i < todasLinhas.length - 1; i++) {
+          if (consumidas.has(i)) continue;
+          const l = todasLinhas[i];
+          const achados = [];
+          ROTULOS_RODAPE.forEach(([re, chave]) => {
+            const m = l.match(re);
+            if (m) achados.push({ pos: m.index, chave });
+          });
+          if (achados.length < 3) continue;
+          const vs = (todasLinhas[i + 1].match(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}|\d+/g) || []);
+          if (vs.length < achados.length) continue;
+          achados.sort((a, b) => a.pos - b.pos).forEach((a, idx) => {
+            if (a.chave && /,\d{2}$/.test(vs[idx])) cab[a.chave] = "R$ " + vs[idx];
+          });
+          consumidas.add(i); consumidas.add(i + 1);
+        }
+
+        todasLinhas.forEach((l, idx) => {
+          if (consumidas.has(idx)) return;
           const temValor = exigirCentavos ? /\d+,\d{2}/.test(l) : /\d/.test(l);
           if (!temValor) return;
+          if (soNumeros(l)) return; /* linha só de números: total/base solta, nunca item */
           if (RE_CNPJ.test(l) || RE_CPF.test(l) || RE_IDENTIFICACAO.test(l)) return;
+          if (/\bcpf\b[^0-9]{0,10}\d{11}\b/i.test(l)) return;
           /* Rodapé informativo nunca é desconto. */
-          if (/base de c[aá]lculo|fgts do m[êe]s|base de contribui/i.test(l)) return;
-          const val = ultimoValorLinha(l);
-          if (/total de proventos/i.test(l)) { if (val !== null) totais.proventos = val; return; }
-          if (/total de descontos/i.test(l)) { if (val !== null) totais.descontosPapel = val; return; }
-          if (/l[ií]quido/i.test(l)) { if (val !== null) totais.liquido = val; return; }
+          if (/base de c[aá]lculo|fgts do m[êe]s|base de contribui|base previd|base fgts|base irrf/i.test(l)) return;
+          const vs = valoresLinha(l);
+          const val = vs.length ? vs[vs.length - 1] : null;
+          if (/total de (proventos|vencimentos)/i.test(l) && !/total de descontos/i.test(l)) {
+            if (val !== null && val > 0) totais.proventos = val;
+            return;
+          }
+          if (/total de descontos/i.test(l) && !/total de (proventos|vencimentos)/i.test(l)) {
+            if (val !== null && val > 0) totais.descontosPapel = val;
+            return;
+          }
+          if (/l[ií]quido/i.test(l)) { if (val !== null && val > 0) totais.liquido = val; return; }
           if (/^total\b/i.test(l)) return;
+          if (/sal[aá]rio atual/i.test(l)) return; /* já virou referência */
+          /* Duas colunas de dinheiro na linha (Vencimentos x Descontos,
+             layout de prefeitura): desconto é só o valor da coluna de
+             descontos, e só se for maior que zero. Vencimento maior que
+             zero com desconto 0,00 é provento. Valor zerado nunca vira
+             item. Vale para PDF com texto e para foto/OCR com as duas
+             colunas na mesma linha. */
+          if (vs.length >= 2) {
+            const venc = vs[vs.length - 2];
+            const desc = vs[vs.length - 1];
+            if (desc > 0 && venc === 0) {
+              const nome = l.replace(RE_DINHEIRO, " ")
+                .replace(/^\d{1,6}\s+/, " ")
+                .replace(/\d+(?:[.,]\d+)?\s*(?:d|h|dias?|horas?)\b/gi, " ")
+                .replace(/\d+\/\d+/g, " ")
+                .replace(/\d+[.,]\d{2,3}\b/g, " ")
+                .replace(/\s{2,}/g, " ").trim();
+              linhas.push((nome || "Desconto") + " " + desc.toFixed(2).replace(".", ","));
+              return;
+            }
+            if (venc > 0 && desc === 0) {
+              if (/sal[aá]rio\s*base/i.test(l) && salBase === null) salBase = venc;
+              proventos.push(l);
+              return;
+            }
+            if (venc === 0 && desc === 0) return;
+            /* Os dois maiores que zero: não dá para saber a coluna só
+               pelo texto — trata como provento/referência, nunca chuta
+               desconto. */
+            proventos.push(l);
+            return;
+          }
+          if (val !== null && val === 0) return;
+          if (val === null) {
+            /* Sem valor em dinheiro: no texto colado só aceita valor
+               inteiro no fim ("Vale transporte 150"); data no fim
+               ("Prefeitura ... 02/2026") e linha de cabeçalho, nunca. */
+            if (exigirCentavos) return;
+            if (!/\s\d+(?:[.,]\d+)?\s*$/.test(l)) return;
+            if (/\d{2}\/\d{4}\s*$/.test(l)) return;
+          }
           if (/sal[aá]rio\s*(base|bruto)?\b/i.test(l) && !/fam[ií]lia|contribui/i.test(l)) {
             if (val !== null && salBase === null) salBase = val;
             proventos.push(l);
             return;
           }
           if (RE_PROVENTO.test(l)) { proventos.push(l); return; }
+          if (/f[eé]rias|13[oº°]\s*sal[aá]rio|d[eé]cimo terceiro/i.test(l)) { proventos.push(l); return; }
           if (/vencimento|provento|bruto/i.test(l)) { proventos.push(l); return; }
           linhas.push(l);
         });
 
-        const salValor = salBase !== null ? String(salBase)
-          : (totais.proventos !== undefined ? String(totais.proventos) : null);
-        return { cab, salValor, linhas, proventos, totais };
+        let salValor = null;
+        if (salAtual !== null) {
+          salValor = String(salAtual);
+          salNota = "Preenchi com o Salário Atual impresso no holerite. É a referência para os percentuais — pode trocar se quiser.";
+        } else if (salBase !== null) {
+          salValor = String(salBase);
+          salNota = "Preenchi com o salário base lido no contracheque. É a referência para os percentuais — pode trocar se quiser.";
+        } else if (totais.proventos !== undefined) {
+          salValor = String(totais.proventos);
+          salNota = "Preenchi com o total de proventos/vencimentos impresso no contracheque. É a referência para os percentuais — pode trocar se quiser.";
+        }
+        return { cab, salValor, salNota, linhas, proventos, totais };
       }
 
       /* Joga o texto (vindo de PDF ou de foto) no conferidor. Devolve
          quantas linhas de desconto foram encontradas. */
       let ccTotaisPapel = {};
+      function mostrarNotaSalRef(nota) {
+        const el = $("ccSalRefNota");
+        if (!el) return;
+        el.textContent = nota || "";
+        el.hidden = !nota;
+      }
       function aplicarTextoContracheque(txt) {
-        const { cab, salValor, linhas, totais } = separarTextoContracheque(txt, true);
+        const { cab, salValor, salNota, linhas, totais } = separarTextoContracheque(txt, true);
         ccTotaisPapel = totais || {};
         mostrarCabecalhoContracheque(cab);
         if (salValor !== null) $("ccSalRef").value = salValor;
+        mostrarNotaSalRef(salNota);
         if (linhas.length) $("ccDesc").value = linhas.join("\n");
         conferirDescontos();
         return linhas.length;
@@ -2754,7 +2942,7 @@ Plano de saúde 95,50</textarea>
          cabeçalho novo), as caixinhas que já estavam na tela ficam. */
       function conferirTextoColado() {
         const txt = $("ccDesc").value;
-        const { cab, salValor, linhas, totais } = separarTextoContracheque(txt, false);
+        const { cab, salValor, salNota, linhas, totais } = separarTextoContracheque(txt, false);
         if (totais && Object.keys(totais).length) ccTotaisPapel = totais;
         else if (RE_REFERENCIA.test(txt)) ccTotaisPapel = {};
         if (Object.keys(cab).length) {
@@ -2765,6 +2953,7 @@ Plano de saúde 95,50</textarea>
           mostrarCabecalhoContracheque({});
         }
         if (salValor !== null) $("ccSalRef").value = salValor;
+        mostrarNotaSalRef(salNota);
         $("ccDesc").value = linhas.join("\n");
         conferirDescontos();
       }
@@ -2918,7 +3107,8 @@ Plano de saúde 95,50</textarea>
       }
 
       function nomeDesconto(l) {
-        return l.replace(/R\$\s*/gi, "")
+        return l.replace(/^\d{1,6}\s+/, " ")
+          .replace(/R\$\s*/gi, "")
           .replace(/\d{1,3}(?:\.\d{3})*,\d{2}/g, " ")
           .replace(/\d+,\d{2}\s*%/g, " ")
           .replace(/\d+(?:,\d+)?\s*(h|horas?|dias?)\b/gi, " ")
@@ -2932,7 +3122,9 @@ Plano de saúde 95,50</textarea>
           .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l))
           .filter(l => !/base de c[aá]lculo|fgts do m[êe]s|base de contribui/i.test(l))
           .filter(l => !RE_PROVENTO.test(l))
-          .filter(l => !RE_REFERENCIA.test(l));
+          .filter(l => !/sal[aá]rio\s*(base|bruto|atual|l[ií]quido)|total de (vencimentos|proventos|descontos)|valor l[ií]quido|^total\b/i.test(l))
+          .filter(l => !/^[\d\s.,/\-]+$/.test(l))
+          .filter(l => parseValorBR(l) > 0);
         let total = 0;
         const alertas = [];
         const rows = [];
@@ -3006,6 +3198,7 @@ Plano de saúde 95,50</textarea>
       $("ccSalRef").addEventListener("input", conferirDescontos);
       $("btnCcExemplo").addEventListener("click", () => {
         ccTotaisPapel = {};
+        mostrarNotaSalRef(null);
         mostrarCabecalhoContracheque({});
         $("ccSalRef").value = 2500;
         $("ccDesc").value = "INSS 210,50\nVale transporte 190,00\nDescontos diversos 85,00\nEmpréstimo consignado 520,00";
@@ -3014,6 +3207,7 @@ Plano de saúde 95,50</textarea>
       });
       $("btnCcLimpar").addEventListener("click", () => {
         ccTotaisPapel = {};
+        mostrarNotaSalRef(null);
         mostrarCabecalhoContracheque({});
         $("ccDesc").value = "";
         conferirDescontos();
