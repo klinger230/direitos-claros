@@ -691,6 +691,15 @@
       transform: scale(1.006);
     }
 
+    .import-row { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 14px; }
+    .import-row .btn { flex:1 1 150px; min-height:48px; }
+    .import-status { font-size:13px; color:var(--text-secondary); margin:0 0 14px; line-height:1.55; }
+    .ocr-progress { display:none; margin:0 0 14px; }
+    .ocr-progress.on { display:block; }
+    .ocr-bar { height:12px; border-radius:99px; background:var(--bg-subtle); border:1px solid var(--border); overflow:hidden; }
+    .ocr-bar i { display:block; height:100%; width:0%; background:var(--primary); border-radius:99px; transition:width .25s ease; }
+    .ocr-progress span { display:block; margin-top:6px; font-size:13px; color:var(--text-secondary); }
+
     .drop-ic {
       width: 46px;
       height: 46px;
@@ -1541,7 +1550,7 @@
       <div class="panel-card two-col">
         <div>
           <h2 class="section-h2">Conferidor de contracheque</h2>
-          <p class="section-desc">Envie o PDF do seu holerite (lido localmente) ou cole os descontos para conferir.</p>
+          <p class="section-desc">Envie o PDF do seu holerite, tire uma foto dele ou cole os descontos para conferir. A leitura acontece no seu aparelho: nada é enviado para servidor.</p>
 
           <div class="dropzone" id="pdfDrop" tabindex="0" role="button" aria-label="Enviar contracheque em PDF">
             <div class="drop-ic" aria-hidden="true">
@@ -1551,6 +1560,13 @@
             <span style="font-size:12.5px;color:var(--text-secondary)" id="pdfStatusText">Leitura 100% local no navegador</span>
           </div>
           <input id="pdfInput" type="file" accept="application/pdf" hidden>
+
+          <div class="import-row">
+            <button type="button" class="btn btn-secondary" id="btnCcFoto">📷 Fotografar o contracheque</button>
+          </div>
+          <input id="ccFotoInput" type="file" accept="image/*" hidden>
+          <div class="ocr-progress" id="ccOcrProgress"><div class="ocr-bar"><i></i></div><span></span></div>
+          <p class="import-status" id="ccFotoStatus">Sem PDF? Tire uma foto bem de frente, com boa luz e o papel inteiro aparecendo, ou escolha uma imagem da galeria. A foto é lida aqui no aparelho. Se a foto estiver torta ou escura, alguma letra ou número pode sair errado: confira os descontos na caixinha abaixo e corrija o que precisar antes de confiar no total.</p>
 
           <div class="field" style="margin-bottom:14px">
             <label for="ccSalRef">Salário bruto de referência (R$) — opcional</label>
@@ -1617,13 +1633,22 @@ Plano de saúde 95,50</textarea>
       <div class="panel-card two-col">
         <div>
           <h2 class="section-h2">Tradutor de carta de banco e governo</h2>
-          <p class="section-desc">Cole o texto difícil em "juridiquês" ou "banquês" e leia em português simples.</p>
+          <p class="section-desc">Cole o texto difícil em "juridiquês" ou "banquês", importe o PDF da carta ou fotografe o papel — e leia em português simples. Tudo é lido no seu aparelho, sem enviar nada.</p>
 
           <div class="chips-row">
             <button type="button" class="example-chip" data-carta="banco">Carta de cobrança bancária</button>
             <button type="button" class="example-chip" data-carta="rh">Aviso de rescisão / RH</button>
             <button type="button" class="example-chip" data-carta="inss">Notificação do INSS / Governo</button>
           </div>
+
+          <div class="import-row">
+            <button type="button" class="btn btn-secondary" id="btnCartaPdf">📄 Importar PDF da carta</button>
+            <button type="button" class="btn btn-secondary" id="btnCartaFoto">📷 Fotografar a carta</button>
+          </div>
+          <input id="cartaPdfInput" type="file" accept="application/pdf" hidden>
+          <input id="cartaFotoInput" type="file" accept="image/*" hidden>
+          <div class="ocr-progress" id="cartaOcrProgress"><div class="ocr-bar"><i></i></div><span></span></div>
+          <p class="import-status" id="cartaImportStatus">Chegou em PDF? Toque em "Importar PDF da carta" e escolha o arquivo: o texto cai sozinho na caixinha abaixo, sem você precisar copiar nada no celular. Carta em papel? Toque em "Fotografar a carta", tire a foto bem de frente e com boa luz (ou escolha da galeria) que a gente transcreve. Foto torta ou escura pode trocar alguma letra: o texto fica editável para você corrigir antes de traduzir.</p>
 
           <div class="field">
             <label for="cartaInput">Texto original</label>
@@ -2145,32 +2170,134 @@ Plano de saúde 95,50</textarea>
         }
       }
 
+      /* Extrai o texto de um PDF no aparelho (PDF.js). Devolve "" se o PDF
+         for só imagem escaneada, sem texto embutido. */
+      async function extrairTextoPdf(file) {
+        ensurePdfWorker();
+        if (!window.pdfjsLib) throw new Error("pdfjs indisponível");
+        const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        let txt = "";
+        for (let i = 1; i <= doc.numPages; i++) {
+          const pg = await doc.getPage(i);
+          const tc = await pg.getTextContent();
+          let linha = "";
+          tc.items.forEach(x => {
+            linha += x.str + " ";
+            if (x.hasEOL) { txt += linha.trim() + "\n"; linha = ""; }
+          });
+          if (linha.trim()) txt += linha.trim() + "\n";
+        }
+        return txt.trim();
+      }
+
+      /* Joga o texto (vindo de PDF ou de foto) no conferidor. Salário base,
+         proventos e líquido são REFERÊNCIA, nunca desconto. Devolve quantas
+         linhas de desconto foram encontradas. */
+      function aplicarTextoContracheque(txt) {
+        const todas = txt.split("\n").map(l => l.trim()).filter(l => /\d+[.,]\d{2}/.test(l));
+        const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
+        if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].includes(",") ? v[1].replace(/\./g,"").replace(",",".") : v[1]; }
+        const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
+        if (linhas.length) $("ccDesc").value = linhas.join("\n");
+        conferirDescontos();
+        return linhas.length;
+      }
+
       async function lerPdfContracheque(file) {
         if (!file) return;
-        ensurePdfWorker();
         $("pdfStatusText").textContent = "Lendo contracheque localmente…";
         try {
-          const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-          let txt = "";
-          for (let i = 1; i <= doc.numPages; i++) {
-            const pg = await doc.getPage(i);
-            const tc = await pg.getTextContent();
-            txt += tc.items.map(x => x.str).join("\n") + "\n";
+          const txt = await extrairTextoPdf(file);
+          if (!txt) {
+            $("pdfStatusText").textContent = "Esse PDF parece ser foto escaneada, sem texto dentro. Use o botão de fotografar o contracheque.";
+            showToast("PDF sem texto — tente a foto");
+          } else {
+            aplicarTextoContracheque(txt);
+            $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
+            showToast("PDF lido no aparelho!");
           }
-          const todas = txt.split("\n").filter(l => /\d+[.,]\d{2}/.test(l));
-          const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
-          if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].includes(",") ? v[1].replace(/\./g,"").replace(",",".") : v[1]; }
-          const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
-          $("ccDesc").value = linhas.join("\n") || txt.slice(0, 600);
-          $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
-          conferirDescontos();
-          showToast("PDF lido no aparelho!");
         } catch (_) {
-          $("pdfStatusText").textContent = "Não foi possível ler esse PDF. Tente colar os descontos.";
+          $("pdfStatusText").textContent = "Não foi possível ler esse PDF. Tente a foto ou cole os descontos.";
           showToast("Erro ao ler PDF");
         }
         $("pdfInput").value = "";
       }
+
+      /* ===== OCR de foto (Tesseract.js, português), carregado só no uso =====
+         A biblioteca e o idioma baixam uma vez; a foto em si nunca sai do
+         aparelho. Progresso real vem do logger do Tesseract. */
+      let tesseractPromise = null;
+      function carregarTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (!tesseractPromise) {
+          tesseractPromise = new Promise((resolve, reject) => {
+            const sc = document.createElement("script");
+            sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+            sc.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("ocr indisponível"));
+            sc.onerror = () => { tesseractPromise = null; reject(new Error("ocr indisponível")); };
+            document.head.appendChild(sc);
+          });
+        }
+        return tesseractPromise;
+      }
+
+      const OCR_STATUS = {
+        "loading tesseract core": "Preparando o leitor de foto…",
+        "initializing tesseract": "Preparando o leitor de foto…",
+        "loading language traineddata": "Baixando o português do leitor (só na primeira vez)…",
+        "initializing api": "Quase lá, preparando a leitura…",
+        "recognizing text": "Lendo a foto, letra por letra…"
+      };
+
+      async function transcreverFoto(file, progressEl) {
+        const bar = progressEl.querySelector("i");
+        const label = progressEl.querySelector("span");
+        progressEl.classList.add("on");
+        bar.style.width = "2%";
+        label.textContent = "Preparando o leitor de foto…";
+        try {
+          const Tesseract = await carregarTesseract();
+          const worker = await Tesseract.createWorker("por", 1, {
+            logger: m => {
+              const pct = Math.round((m.progress || 0) * 100);
+              bar.style.width = Math.max(2, pct) + "%";
+              label.textContent = (OCR_STATUS[m.status] || "Lendo a foto…") + " " + pct + "%";
+            }
+          });
+          try {
+            const { data } = await worker.recognize(file);
+            bar.style.width = "100%";
+            label.textContent = "Foto lida: 100%";
+            return (data.text || "").trim();
+          } finally {
+            await worker.terminate();
+          }
+        } finally {
+          setTimeout(() => progressEl.classList.remove("on"), 1200);
+        }
+      }
+
+      $("btnCcFoto").addEventListener("click", () => $("ccFotoInput").click());
+      $("ccFotoInput").addEventListener("change", async e => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        $("ccFotoStatus").textContent = "Lendo a foto aqui no aparelho… a primeira vez demora um pouco mais, porque o leitor de foto precisa baixar.";
+        try {
+          const txt = await transcreverFoto(file, $("ccOcrProgress"));
+          const qtd = txt ? aplicarTextoContracheque(txt) : 0;
+          if (qtd) {
+            $("ccFotoStatus").textContent = "Foto lida: encontrei " + qtd + (qtd === 1 ? " desconto" : " descontos") + " na caixinha abaixo. Confira os valores um por um — foto torta ou escura pode trocar um número — e corrija o que precisar.";
+            showToast("Foto do contracheque lida!");
+          } else {
+            $("ccFotoStatus").textContent = "Não consegui enxergar valores nessa foto. Tente outra, bem de frente, com boa luz e o papel inteiro na tela — ou envie o PDF, que é o caminho mais certeiro. Não inventei número nenhum.";
+            showToast("Foto sem valores legíveis");
+          }
+        } catch (_) {
+          $("ccFotoStatus").textContent = "Não consegui ler essa foto agora. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou tente o PDF.";
+          showToast("Erro ao ler a foto");
+        }
+      });
 
       const pdfDrop = $("pdfDrop");
       pdfDrop.addEventListener("click", () => $("pdfInput").click());
@@ -2340,8 +2467,15 @@ Plano de saúde 95,50</textarea>
         let textoLimpo = original;
         let html = escHtml(original);
 
+        /* Casa o termo mesmo se a foto/PDF perdeu os acentos */
+        const semAcento = { "a":"[aáàâã]", "e":"[eéê]", "i":"[ií]", "o":"[oóôõ]", "u":"[uú]", "c":"[cç]" };
+        const termoRx = termo => new RegExp(
+          termo.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+            .replace(/[aeiouc]/g, ch => semAcento[ch]), "gi");
+
         chaves.forEach(termo => {
-          const rx = new RegExp(termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+          const rx = termoRx(termo);
           if (rx.test(original)) {
             encontrados.set(termo, DICIONARIO[termo]);
             textoLimpo = textoLimpo.replace(rx, DICIONARIO[termo]);
@@ -2376,6 +2510,52 @@ Plano de saúde 95,50</textarea>
       $("btnCopyTrad").addEventListener("click", async () => {
         if (!ultimaTraducaoTexto) { showToast("Traduza um texto primeiro."); return; }
         if (await copiarTexto(ultimaTraducaoTexto)) showToast("Tradução copiada!");
+      });
+
+      $("btnCartaPdf").addEventListener("click", () => $("cartaPdfInput").click());
+      $("cartaPdfInput").addEventListener("change", async e => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        $("cartaImportStatus").textContent = "Lendo o PDF aqui no aparelho…";
+        try {
+          const txt = await extrairTextoPdf(file);
+          if (txt.length < 20) {
+            $("cartaImportStatus").textContent = "Esse PDF parece ser foto escaneada, sem texto dentro para copiar. Sem problema: toque em \u201CFotografar a carta\u201D e escolha a imagem, ou tire uma foto do papel, que a gente transcreve.";
+            showToast("PDF sem texto — tente a foto");
+            return;
+          }
+          $("cartaInput").value = txt;
+          traduzirCarta();
+          $("cartaImportStatus").textContent = "PDF importado: o texto caiu na caixinha e já traduzi. Se alguma palavra veio quebrada do PDF, é só corrigir no texto e tocar em traduzir de novo.";
+          showToast("PDF da carta importado!");
+        } catch (_) {
+          $("cartaImportStatus").textContent = "Não foi possível ler esse PDF. Tente fotografar a carta ou colar o texto.";
+          showToast("Erro ao ler PDF");
+        }
+      });
+
+      $("btnCartaFoto").addEventListener("click", () => $("cartaFotoInput").click());
+      $("cartaFotoInput").addEventListener("change", async e => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        $("cartaImportStatus").textContent = "Transcrevendo a foto aqui no aparelho… a primeira vez demora um pouco mais, porque o leitor de foto precisa baixar.";
+        try {
+          const txt = await transcreverFoto(file, $("cartaOcrProgress"));
+          if (txt.length < 10) {
+            $("cartaImportStatus").textContent = "Não consegui enxergar texto nessa foto. Tente outra, bem de frente, com boa luz e a carta inteira na tela.";
+            showToast("Foto sem texto legível");
+            return;
+          }
+          $("cartaInput").value = txt;
+          traduzirCarta();
+          $("cartaImportStatus").textContent = "Foto transcrita e traduzida. Confira o texto na caixinha: foto torta ou escura pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo.";
+          showToast("Carta fotografada e traduzida!");
+        } catch (_) {
+          $("cartaImportStatus").textContent = "Não consegui ler essa foto agora. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou importe o PDF.";
+          showToast("Erro ao ler a foto");
+        }
       });
 
       /* ======================================================================
