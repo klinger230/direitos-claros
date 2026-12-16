@@ -949,6 +949,14 @@
     .cmp-text-links { font-size:13px; color:var(--text-muted); margin-top:2px; }
     .cmp-text-links button { background:none; border:0; padding:4px 2px; font:inherit; color:var(--primary-hover,#047857); text-decoration:underline; cursor:pointer; }
     #cmpPlanoPrint { display:none; }
+    /* Ocupação logo após os exemplos: fácil de achar no celular, sem descer muito.
+       Dropdown em fluxo (empurra o conteúdo) e z-index alto: nunca fica cortado
+       atrás do bloco de faturamento. */
+    .cmp-occupation { position:relative; z-index:60; margin:18px 0 6px; line-height:1.7; }
+    .cmp-occupation .field { max-width:560px; width:100%; position:relative; }
+    #cmpOccDrop { max-width:100%; box-sizing:border-box; }
+    #cmpOccDrop button { min-width:0; }
+    #cmpOccDrop button span:first-child { min-width:0; overflow-wrap:anywhere; }
 
     /* ==========================================================================
        ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
@@ -2048,6 +2056,13 @@ Plano de saúde 95,50</textarea>
         <h3 style="margin:4px 0 0">Veja um exemplo pronto</h3>
         <p class="section-desc" style="margin-top:4px">Toque numa profissão: preenchemos um faturamento de exemplo (você pode mudar depois) e mostramos a comparação sem digitar nada.</p>
         <div class="cmp-examples" id="cmpExamples"></div>
+        <div class="cmp-occupation">
+          <h3 style="margin:0">Sua ocupação cabe no MEI?</h3>
+          <p>Digite sua profissão. Lista oficial completa: 471 ocupações do Anexo XI. Comece a digitar e escolha na lista que aparece.</p>
+          <div class="field"><label for="cmpOcc">Profissão</label><input id="cmpOcc" type="text" autocomplete="off" placeholder="Ex: jardineiro, pedreiro, cabeleireiro…">
+          <div id="cmpOccDrop" style="display:none;position:relative;z-index:50;background:#fff;border:1px solid #d7e5dc;border-radius:14px;box-shadow:0 18px 40px rgba(16,60,40,.18);overflow-y:auto;max-height:320px;margin-top:6px;scrollbar-width:thin;scrollbar-color:#1a7f4b #eef4f0"></div></div>
+          <p id="cmpOccOut" style="margin-top:8px"></p>
+        </div>
         <div class="tools-toolbar">
           <div class="field" style="flex:1;min-width:220px"><label for="cmpFat">Quanto você fatura por mês? (R$)</label><input id="cmpFat" type="number" min="0" step="100" value="7000"></div>
           <div class="field" style="width:240px"><label for="cmpMei">Sua ocupação está na lista do MEI?</label><select id="cmpMei"><option value="sim" selected>Sim</option><option value="nao">Não / não sei</option></select></div>
@@ -2072,11 +2087,6 @@ Plano de saúde 95,50</textarea>
           <p><strong>E o nanoempreendedor?</strong> Quem fatura menos de R$ 55 mil/ano (metade do teto do MEI) em ocupação permitida ao MEI e não é MEI fica dispensado do IBS/CBS e do CNPJ técnico até o fim de 2028. Continua devendo IR e INSS normalmente.</p>
           <p><strong>E a empresa no Simples?</strong> Abrir empresa (ME) e entrar no Simples Nacional junta vários impostos numa guia só, com alíquota inicial bem menor que a soma do CPF. Exige contador e tem custo de abertura/manutenção, por isso vale comparar com calma.</p>
           <p><strong>As reduções:</strong> serviços de saúde têm redução de 60% no IBS/CBS (pagam 4,2% em vez de 10,5%); profissões regulamentadas como advogado, contador e engenheiro têm redução de 30% (7,35%). Selecione a sua no campo acima e veja o cartão do CNPJ técnico mudar.</p>
-          <h3 style="margin-top:20px">Sua ocupação cabe no MEI?</h3>
-          <p>Digite sua profissão. Lista oficial completa: 471 ocupações do Anexo XI. Comece a digitar e escolha na lista que aparece.</p>
-          <div class="field" style="max-width:560px;position:relative"><label for="cmpOcc">Profissão</label><input id="cmpOcc" type="text" autocomplete="off" placeholder="Ex: jardineiro, pedreiro, cabeleireiro…">
-          <div id="cmpOccDrop" style="display:none;position:relative;z-index:50;background:#fff;border:1px solid #d7e5dc;border-radius:14px;box-shadow:0 18px 40px rgba(16,60,40,.18);overflow-y:auto;max-height:320px;margin-top:6px;scrollbar-width:thin;scrollbar-color:#1a7f4b #eef4f0"></div></div>
-          <p id="cmpOccOut" style="margin-top:8px"></p>
           <h3 style="margin-top:20px">Passo a passo para se regularizar</h3>
           <p>1. Confira se sua ocupação cabe no MEI e se o faturamento fica até R$ 110 mil/ano.<br>
           2. Se couber: abra o MEI grátis no <a href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" target="_blank" rel="noopener">Portal do Empreendedor</a>, com conta gov.br prata ou ouro. Nunca pague site que cobra pela abertura.<br>
