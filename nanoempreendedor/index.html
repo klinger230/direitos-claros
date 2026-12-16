@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#047857">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+
 <title>Nanoempreendedor: quem é, limite de R$ 55 mil e dispensa do IBS/CBS | Direitos Claros</title>
 <meta name="description" content="Nanoempreendedor fatura menos de R$ 55 mil/ano em ocupação do MEI e fica dispensado do IBS/CBS e do CNPJ técnico até o fim de 2028. Entenda as regras.">
 <link rel="canonical" href="https://direitosclaros.com.br/nanoempreendedor/">
@@ -75,5 +79,56 @@ footer{border-top:1px solid #E2E8F0;background:#fff;margin-top:34px;padding:26px
 <strong>Direitos Claros</strong> — seu dinheiro, em português claro. Feito pelo Klinger · <a href="https://klingersa.com.br/">klingersa.com.br</a><br>
 Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/">Voltar para as ferramentas</a>
 </div></footer>
+
+<!-- Cópia guardada no aparelho: funciona sem internet depois da primeira visita -->
+<style>
+#dc-offline-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#0F172A;color:#F8FAFC;border:1px solid #047857;border-radius:14px;padding:12px 16px;font:600 14px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.35);display:none;align-items:center;gap:12px;max-width:560px;margin:0 auto}
+#dc-offline-bar.dc-show{display:flex}
+#dc-offline-bar button{flex:0 0 auto;background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 14px;font:700 14px system-ui,sans-serif;cursor:pointer;min-height:44px}
+#dc-offline-bar .dc-x{background:transparent;color:#CBD5E1;padding:10px 6px}
+@media print{#dc-offline-bar{display:none!important}}
+</style>
+<script>
+(function(){
+  var bar=null;
+  function mostrar(texto, comBotao){
+    if(!bar){
+      bar=document.createElement('div');bar.id='dc-offline-bar';bar.setAttribute('role','status');
+      bar.innerHTML='<span style="flex:1"></span>'+(comBotao?'<button type="button" class="dc-reload">Recarregar</button>':'')+'<button type="button" class="dc-x" aria-label="Fechar aviso">✕</button>';
+      document.body.appendChild(bar);
+      bar.querySelector('.dc-x').addEventListener('click',function(){bar.classList.remove('dc-show');});
+      var r=bar.querySelector('.dc-reload');
+      if(r)r.addEventListener('click',function(){location.reload();});
+    }
+    bar.querySelector('span').textContent=texto;
+    bar.classList.add('dc-show');
+  }
+  function estadoRede(){
+    if(!navigator.onLine){
+      mostrar('Você está sem internet — usando a cópia guardada no aparelho. As contas e a leitura continuam aqui.',false);
+    }else if(bar){
+      bar.classList.remove('dc-show');
+    }
+  }
+  window.addEventListener('offline',estadoRede);
+  window.addEventListener('online',estadoRede);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',estadoRede);else estadoRede();
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('/sw.js').then(function(reg){
+        reg.addEventListener('updatefound',function(){
+          var novo=reg.installing;
+          if(!novo)return;
+          novo.addEventListener('statechange',function(){
+            if(novo.state==='installed'&&navigator.serviceWorker.controller){
+              mostrar('Versão nova guardada no aparelho. Recarregue quando puder — nada muda no meio do que você está fazendo.',true);
+            }
+          });
+        });
+      }).catch(function(){});
+    });
+  }
+})();
+</script>
 </body>
 </html>
