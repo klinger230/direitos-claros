@@ -1234,6 +1234,7 @@
       }
     }
   </style>
+<meta property="og:title" content="Direitos Claros — Seu dinheiro, em português claro"><meta property="og:description" content="Rescisão, férias, contracheque em PDF e 16 ferramentas do trabalhador, grátis e sem propaganda."><meta property="og:image" content="https://direitosclaros.com.br/capa.png"><meta property="og:url" content="https://direitosclaros.com.br/"><meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <div id="scrollProgress" aria-hidden="true"></div>
@@ -1911,7 +1912,7 @@ Plano de saúde 95,50</textarea>
           }
           const todas = txt.split("\n").filter(l => /\d+[.,]\d{2}/.test(l));
           const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
-          if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].replace(/\./g,"").replace(",","."); }
+          if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].includes(",") ? v[1].replace(/\./g,"").replace(",",".") : v[1]; }
           const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
           $("ccDesc").value = linhas.join("\n") || txt.slice(0, 600);
           $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
