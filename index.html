@@ -771,6 +771,31 @@
     .kpi-box-val.ok { color: var(--primary); }
     .kpi-box-val.warn { color: var(--amber); }
 
+    .cc-cabecalho { margin-bottom: 18px; }
+    .cc-cabecalho h3 { font-size: 15px; margin: 0 0 10px; }
+    .cc-cabecalho-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .cc-cabecalho .kpi-box { min-width: 0; }
+    .cc-cabecalho .kpi-box-val {
+      font-size: 15px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .cc-cabecalho .cc-empresa { grid-column: 1 / -1; }
+    .cc-cpf-toggle {
+      margin-top: 8px; min-height: 40px; padding: 6px 12px;
+      border: 1px solid var(--border); border-radius: 99px;
+      background: var(--surface); color: var(--text);
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .cc-cabecalho-nota { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; margin: 10px 0 0; }
+    @media (max-width: 420px) {
+      .cc-cabecalho-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .alert-box {
       padding: 12px 15px;
       border-radius: var(--r-md);
@@ -1673,6 +1698,11 @@ Plano de saúde 95,50</textarea>
         </div>
 
         <div>
+          <div class="cc-cabecalho" id="ccCabecalho" hidden>
+            <h3>Dados do contracheque</h3>
+            <div class="cc-cabecalho-grid" id="ccCabecalhoGrid"></div>
+            <p class="cc-cabecalho-nota">Esses dados são lidos aqui no seu aparelho e não são enviados para nenhum servidor. O CPF aparece escondido por segurança, para não vazar se você tirar um print da tela: toque em “Mostrar CPF” só se precisar conferir. Se algum dado não estiver no contracheque ou a leitura não conseguir enxergar, a caixinha dele simplesmente não aparece — a gente não inventa.</p>
+          </div>
           <div class="kpi-grid-4">
             <div class="kpi-box">
               <div class="kpi-box-label">Total descontos</div>
@@ -2392,7 +2422,7 @@ Plano de saúde 95,50</textarea>
           li.appendChild(document.createTextNode(f.nome + " · " + rotulo + " · " + efeito + "."));
           listaEl.appendChild(li);
         }
-        $("diasFeriadosTitulo").textContent = feriados.length
+        $("diasFeriadosTitulo").textContent = descontarFacultativos
           ? "Feriados e pontos facultativos no período"
           : "Feriados no período";
         if (!feriados.length) {
@@ -2486,11 +2516,91 @@ Plano de saúde 95,50</textarea>
         return txt.trim();
       }
 
+      /* ===== Cabeçalho do contracheque: Empresa, CNPJ, CPF e Admissão =====
+         Cada dado cai na sua caixinha própria. Só preenche com rótulo ou
+         formato claro; se não estiver no papel ou a leitura não enxergar,
+         a caixinha não aparece — nunca chuta. */
+      const RE_CNPJ = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/;
+      const RE_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
+      const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|funcion[aá]rio|\bpis\b|ctps/i;
+
+      function extrairCabecalhoContracheque(txt) {
+        const cab = {};
+        const linhasTxt = txt.split("\n").map(l => l.trim()).filter(Boolean);
+        const mCnpj = txt.match(RE_CNPJ);
+        if (mCnpj) cab.cnpj = mCnpj[0];
+        const mCpf = txt.match(RE_CPF);
+        if (mCpf) cab.cpf = mCpf[0];
+        const mAdm = txt.match(/admiss[aã]o[^0-9]{0,20}(\d{2}\/\d{2}(?:\/\d{2,4})?)/i);
+        if (mAdm) cab.admissao = mAdm[1];
+        for (const l of linhasTxt) {
+          const m = l.match(/^(empresa|empregador|raz[aã]o\s*social)\b\s*[:\-]?\s*(.*)$/i);
+          if (!m) continue;
+          let nome = (m[2] || "").replace(RE_CNPJ, "").replace(RE_CPF, "")
+            .replace(/\bcnpj\b.*$/i, "").replace(/[\s:\-–—|]+$/, "").trim();
+          if (!nome || /^\d/.test(nome)) continue;
+          /* Com separador (Empresa: ACME) vale o nome; sem separador
+             (Empresa Exemplo) vale a linha inteira, do jeito que está
+             no papel. */
+          cab.empresa = /[:\-]/.test(l.slice(m[1].length, m[1].length + 3)) ? nome : l.replace(RE_CNPJ, "").replace(/\bcnpj\b.*$/i, "").replace(/[\s:\-–—|]+$/, "").trim();
+          break;
+        }
+        return cab;
+      }
+
+      function mascararCpf(cpf) {
+        const d = cpf.replace(/\D/g, "");
+        if (d.length !== 11) return "***.***.***-**";
+        return "***." + d.slice(3, 6) + "." + d.slice(6, 9) + "-**";
+      }
+
+      let ccCabecalhoAtual = {};
+      function mostrarCabecalhoContracheque(cab) {
+        ccCabecalhoAtual = cab || {};
+        const grid = $("ccCabecalhoGrid");
+        grid.innerHTML = "";
+        const caixa = (rotulo, valor, classe) => {
+          const div = document.createElement("div");
+          div.className = "kpi-box" + (classe ? " " + classe : "");
+          const lab = document.createElement("div");
+          lab.className = "kpi-box-label"; lab.textContent = rotulo;
+          const val = document.createElement("div");
+          val.className = "kpi-box-val"; val.textContent = valor;
+          div.appendChild(lab); div.appendChild(val);
+          grid.appendChild(div);
+          return val;
+        };
+        if (cab.empresa) caixa("Empresa", cab.empresa, "cc-empresa");
+        if (cab.cnpj) caixa("CNPJ", cab.cnpj);
+        if (cab.cpf) {
+          const val = caixa("CPF", mascararCpf(cab.cpf));
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.className = "cc-cpf-toggle";
+          btn.textContent = "Mostrar CPF";
+          btn.setAttribute("aria-pressed", "false");
+          btn.addEventListener("click", () => {
+            const mostrando = btn.getAttribute("aria-pressed") === "true";
+            val.textContent = mostrando ? mascararCpf(cab.cpf) : cab.cpf;
+            btn.textContent = mostrando ? "Mostrar CPF" : "Esconder CPF";
+            btn.setAttribute("aria-pressed", mostrando ? "false" : "true");
+          });
+          val.parentNode.appendChild(btn);
+        }
+        if (cab.admissao) caixa("Admissão", cab.admissao);
+        $("ccCabecalho").hidden = !grid.children.length;
+      }
+
       /* Joga o texto (vindo de PDF ou de foto) no conferidor. Salário base,
-         proventos e líquido são REFERÊNCIA, nunca desconto. Devolve quantas
-         linhas de desconto foram encontradas. */
+         proventos e líquido são REFERÊNCIA, nunca desconto. Linhas de
+         cabeçalho/identificação (empresa, CNPJ, CPF, admissão, matrícula,
+         cargo, departamento, competência) vão para as caixinhas próprias e
+         NUNCA entram na lista de descontos, nem como item zero. Devolve
+         quantas linhas de desconto foram encontradas. */
       function aplicarTextoContracheque(txt) {
-        const todas = txt.split("\n").map(l => l.trim()).filter(l => /\d+[.,]\d{2}/.test(l));
+        mostrarCabecalhoContracheque(extrairCabecalhoContracheque(txt));
+        const todas = txt.split("\n").map(l => l.trim())
+          .filter(l => /\d+[.,]\d{2}/.test(l))
+          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
         const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
         if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].includes(",") ? v[1].replace(/\./g,"").replace(",",".") : v[1]; }
         const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
@@ -2618,7 +2728,8 @@ Plano de saúde 95,50</textarea>
 
       function conferirDescontos() {
         const salRef = Math.max(0, parseFloat($("ccSalRef").value) || 0);
-        const linhas = $("ccDesc").value.split("\n").map(l => l.trim()).filter(Boolean);
+        const linhas = $("ccDesc").value.split("\n").map(l => l.trim()).filter(Boolean)
+          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
         let total = 0;
         const alertas = [];
         const rows = [];
@@ -2672,12 +2783,14 @@ Plano de saúde 95,50</textarea>
       $("btnConfDesc").addEventListener("click", () => { conferirDescontos(); showToast("Descontos conferidos!"); });
       $("ccSalRef").addEventListener("input", conferirDescontos);
       $("btnCcExemplo").addEventListener("click", () => {
+        mostrarCabecalhoContracheque({});
         $("ccSalRef").value = 2500;
         $("ccDesc").value = "INSS 210,50\nVale transporte 190,00\nDescontos diversos 85,00\nEmpréstimo consignado 520,00";
         conferirDescontos();
         showToast("Exemplo de contracheque carregado");
       });
       $("btnCcLimpar").addEventListener("click", () => {
+        mostrarCabecalhoContracheque({});
         $("ccDesc").value = "";
         conferirDescontos();
       });
