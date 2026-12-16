@@ -923,6 +923,18 @@
     .glossary-orig { color: var(--text-muted); text-decoration: line-through; display: block; }
     .glossary-new { color: var(--primary); font-weight: 700; }
     .trad-print-hint { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; }
+    /* Aviso de cuidado antes de imprimir a tradução: visível na tela,
+       perto do botão, em português claro e acolhedor — tradução mal
+       lida não pode mandar ninguém brigar no banco à toa. */
+    .trad-print-aviso {
+      margin-top: 12px; padding: 14px 16px;
+      border: 1px solid var(--border); border-left: 4px solid var(--primary);
+      border-radius: 12px; background: var(--bg-subtle);
+      font-size: 14px; line-height: 1.65; color: var(--text-secondary);
+    }
+    .trad-print-aviso > strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 6px; }
+    .trad-print-aviso p { margin: 0; }
+    .trad-print-aviso .trad-print-hint { margin-top: 10px; }
     /* Aviso que só existe no papel, embaixo da tradução impressa */
     .trad-print-note { display: none; }
 
@@ -1472,7 +1484,7 @@
       body.print-tradutor #panel-tradutor { display: block !important; }
       body.print-tradutor #panel-tradutor .trad-input-col,
       body.print-tradutor #tradCount,
-      body.print-tradutor .trad-print-hint { display: none !important; }
+      .trad-print-aviso { display: none !important; }
       body.print-tradutor #panel-tradutor .two-col > * + * { margin-top: 0 !important; }
       body.print-tradutor .translated-box {
         background: #FFFFFF !important;
@@ -1493,7 +1505,7 @@
       body.print-tradutor .glossary-item { margin-bottom: 8px; }
       body.print-tradutor .glossary-orig { color: #000000 !important; }
       body.print-tradutor .glossary-new { color: #000000 !important; font-weight: 800; }
-      body.print-tradutor .trad-print-note {
+      .trad-print-note {
         display: block !important;
         margin-top: 18px;
         padding: 12px 14px;
@@ -1945,14 +1957,18 @@ Plano de saúde 95,50</textarea>
           <div class="action-row">
             <button type="button" class="btn btn-secondary" id="btnPrintTradutor" style="width:100%;min-height:48px" disabled>Imprimir tradução</button>
           </div>
-          <p class="trad-print-hint" id="tradPrintHint">Traduza a carta primeiro para imprimir — a folha sai só com a tradução e o glossário, para levar no banco ou no advogado.</p>
+          <div class="trad-print-aviso" role="note">
+            <strong>Antes de imprimir, um cuidado importante</strong>
+            <p>Só leve esta tradução impressa se ela estiver <strong>extremamente clara e limpa</strong>, igualzinha ao sentido da carta. Se alguma parte ficou confusa, faltando ou diferente do original, leve com <strong>muita cautela</strong>: confira o <strong>valor e o prazo na carta original</strong>, respire fundo e <strong>pergunte antes de brigar</strong>. Uma leitura mal feita pode fazer a carta parecer pior do que é — e ninguém merece ir ao banco com sangue nos olhos para descobrir lá que não era tudo aquilo que pensou. Calma protege você.</p>
+            <p class="trad-print-hint" id="tradPrintHint">Traduza a carta primeiro para imprimir — a folha sai só com a tradução e o glossário, para levar no banco ou no advogado.</p>
+          </div>
 
           <div id="tradGlossarioWrap" class="hidden" style="margin-top:18px">
             <strong style="font-size:13px;color:var(--text-secondary)">Glossário dos termos encontrados:</strong>
             <div class="glossary-grid" id="tradGlossario"></div>
           </div>
 
-          <p class="trad-print-note"><strong>Atenção:</strong> esta folha é só uma explicação da carta em português claro. Ela não substitui a carta original nem a orientação do banco ou de um advogado. Leve a carta original junto.</p>
+          <p class="trad-print-note"><strong>Atenção:</strong> esta folha é só uma explicação da carta em português claro. Ela não substitui a carta original nem a orientação do banco ou de um advogado. Leve a carta original junto e confira nela o valor e o prazo. Se algo aqui estiver confuso ou diferente do original, respire e pergunte antes de brigar — leitura de foto pode trocar uma letra ou um número, e calma protege você.</p>
         </div>
       </div>
     </section>
@@ -2763,7 +2779,7 @@ Plano de saúde 95,50</textarea>
          a caixinha não aparece — nunca chuta. */
       const RE_CNPJ = /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/;
       const RE_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
-      const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|emprego|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|m[êe]s\/ano|funcion[aá]rio|nome\s+servidor|\bpis\b|ctps|local\s+pagamento|ref\.?\s*salarial|demonstrativo|recibo de pagamento|prefeitura|c[aâ]mara municipal|\bcep\b|fone|telefone|endere[cç]o/i;
+      const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|emprego|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|m[êe]s\/ano|funcion[aá]rio|colaborador|fun[cç][aã]o|registro|nome\s+servidor|\bpis\b|ctps|local\s+pagamento|ref\.?\s*salarial|demonstrativo|recibo de pagamento|holerite|prefeitura|c[aâ]mara municipal|\bcep\b|fone|telefone|endere[cç]o/i;
 
       /* OCR às vezes lê o rótulo na mesma linha como resíduo no fim do
          nome ("EMPRESA EXEMPLO LTDA CNP)"). Remove só esse sufixo de
@@ -2804,7 +2820,10 @@ Plano de saúde 95,50</textarea>
           for (const l of linhasTxt) {
             if (!RE_CNPJ.test(l)) continue;
             const antes = limparNomeEmpresa(l.split(/cnpj/i)[0]);
-            if (antes && antes.length >= 3 && !/^\d/.test(antes)) { cab.empresa = antes; break; }
+            /* OCR pode ler "CNP)" no lugar de CNPJ: aí o "antes" é a
+               linha inteira com o número — não vira nome de empresa. */
+            if (antes && antes.length >= 3 && !/^\d/.test(antes)
+                && !RE_CNPJ.test(antes) && !/\d{2}\.\d{3}/.test(antes)) { cab.empresa = antes; break; }
           }
         }
         /* Órgão público em linha própria, CNPJ em outra linha:
@@ -2820,7 +2839,7 @@ Plano de saúde 95,50</textarea>
         }
         const campoRotulo = (rotulos, parar) => {
           for (const l of linhasTxt) {
-            const m = l.match(new RegExp("\\b(?:" + rotulos + ")\\b\\s*[:\\-]\\s*(.+)$", "i")) || l.match(new RegExp("^(?:" + rotulos + ")\\b\\s*(.+)$", "i"));
+            const m = l.match(new RegExp("\\b(?:" + rotulos + ")(?:\\(a\\)|\\b)\\s*[:\\-]\\s*(.+)$", "i")) || l.match(new RegExp("^(?:" + rotulos + ")(?:\\(a\\)|\\b)\\s*[:\\-]?\\s*(.+)$", "i"));
             if (!m) continue;
             let v = m[1].trim();
             if (parar) v = v.split(parar)[0].trim();
@@ -2830,10 +2849,10 @@ Plano de saúde 95,50</textarea>
           return null;
         };
         /* "Nome Servidor: FULANO Matricula: ..." — o nome, não "Servidor". */
-        const func = campoRotulo("nome\s+(?:do\s+)?servidor|nome\s+do\s+funcion[aá]rio|funcion[aá]rio|empregado|servidor|nome",
-          /\s+(matr[ií]cula|cargo|emprego|cpf|admiss|departamento)/i);
+        const func = campoRotulo("nome\s+(?:do\s+)?servidor|nome\s+do\s+funcion[aá]rio|funcion[aá]rio|colaborador|empregado|servidor|nome",
+          /\s+(matr[ií]cula|registro|cargo|emprego|cpf|admiss|departamento)/i);
         if (func && !/\d{3}\.\d{3}/.test(func) && !/^servidor$/i.test(func)) cab.funcionario = func;
-        let cargo = campoRotulo("emprego|cargo|fun[cç][aã]o", /\s+(cpf|admiss|matr[ií]cula|departamento)/i);
+        let cargo = campoRotulo("emprego|cargo|fun[cç][aã]o", /\s+(cpf|admiss|matr[ií]cula|registro|departamento)/i);
         if (cargo) {
           /* "1012 - Auxiliar de Organização Escolar II" -> só o cargo. */
           cargo = cargo.replace(/^\d+\s*[-–—]\s*/, "").trim();
@@ -2850,6 +2869,19 @@ Plano de saúde 95,50</textarea>
             if (!/m[êe]s\/ano/i.test(linhasTxt[i])) continue;
             const m = (linhasTxt[i] + " " + (linhasTxt[i + 1] || "")).match(/(\d{2}\/\d{4})/);
             if (m) { cab.mesReferencia = m[1]; break; }
+          }
+        }
+        /* Empresa na faixa colorida, em linha própria sem rótulo:
+           "TECHSOLUÇÕES COMÉRCIO LTDA   HOLERITE" (branco no verde). */
+        if (!cab.empresa) {
+          for (const l of linhasTxt.slice(0, 6)) {
+            const limpa = l.replace(/\bholerite\b.*$/i, "").replace(/[\s:\-–—|]+$/, "").trim();
+            if (limpa.length >= 5 && limpa.length <= 80 && !/\d+,\d{2}/.test(limpa)
+                && /\b(ltda|s\.?a\.?|eireli|com[eé]rcio|ind[uú]stria|servi[cç]os|tecnologia|log[ií]stica|alimentos|constru[cç][aã]o)\b/i.test(limpa)
+                && limpa === limpa.toUpperCase()) {
+              cab.empresa = limparNomeEmpresa(limpa);
+              break;
+            }
           }
         }
         for (const l of linhasTxt) {
@@ -2979,11 +3011,22 @@ Plano de saúde 95,50</textarea>
           const m = txt.match(new RegExp(rotulo + "[^0-9]{0,15}(\\d{1,3}(?:\\.\\d{3})*,\\d{2})", "i"));
           return m ? "R$ " + m[1] : null;
         };
-        const baseFgts = infoApos("base de c[aá]lculo (?:do )?fgts");
+        const baseFgts = infoApos("base de c[aá]lculo (?:do )?fgts") || infoApos("base fgts");
         if (baseFgts) cab.baseFgts = baseFgts;
-        const fgtsMes = infoApos("fgts do m[êe]s");
+        let fgtsMes = infoApos("fgts do m[êe]s");
+        if (!fgtsMes) {
+          /* "FGTS: R$ 394,46" sozinho no rodapé (não a Base FGTS). */
+          /* Procura "FGTS:" que NÃO seja "Base FGTS:". */
+          const reFgts = /(?:^|\s)fgts\s*:\s*(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/gi;
+          let mFgts;
+          while ((mFgts = reFgts.exec(txt)) !== null) {
+            if (/base\s*$/i.test(txt.slice(Math.max(0, mFgts.index - 6), mFgts.index + 1))) continue;
+            fgtsMes = "R$ " + mFgts[1];
+            break;
+          }
+        }
         if (fgtsMes) cab.fgtsMes = fgtsMes;
-        const baseInss = infoApos("(?:base de contribui[cç][aã]o (?:do )?inss|sal[aá]rio base de contribui[cç][aã]o)");
+        const baseInss = infoApos("(?:base de contribui[cç][aã]o (?:do )?inss|sal[aá]rio base de contribui[cç][aã]o)") || infoApos("base inss");
         if (baseInss) cab.baseInss = baseInss;
         const mSalAtual = txt.match(/(?:sal[^\s]{0,5}|ssa[^\s]{0,4})\s+(?:atual|aal|aval|nem)\b[^0-9]{0,15}(\d{1,3}(?:\.\d{3})*,\d{2})/i);
         if (mSalAtual) salAtual = valorBR(mSalAtual[1]);
@@ -3057,14 +3100,23 @@ Plano de saúde 95,50</textarea>
           if (RE_CNPJ.test(l) || RE_CPF.test(l) || RE_IDENTIFICACAO.test(l)) return;
           if (/\bcpf\b[^0-9]{0,10}\d{11}\b/i.test(l)) return;
           /* Rodapé informativo nunca é desconto. */
-          if (/base de c[aá]lculo|fgts do m[êe]s|base de contribui|base previd|base fgts|base irrf/i.test(l)) return;
+          if (/base de c[aá]lculo|fgts do m[êe]s|base de contribui|base previd|base fgts|base inss|base irrf|cr[eé]dito em conta/i.test(l)) return;
           const vs = valoresLinha(l);
           const val = vs.length ? vs[vs.length - 1] : null;
-          if (/total de (proventos|vencimentos)/i.test(l) && !/total de descontos/i.test(l)) {
+          /* Totais lado a lado na mesma linha (empresa privada):
+             "Total proventos 4.930,76  Total descontos 1.104,47". */
+          if (/total\s+(?:de\s+)?(proventos|vencimentos)/i.test(l) && /total\s+(?:de\s+)?descontos/i.test(l)) {
+            if (vs.length >= 2) {
+              totais.proventos = vs[vs.length - 2];
+              totais.descontosPapel = vs[vs.length - 1];
+            }
+            return;
+          }
+          if (/total\s+(?:de\s+)?(proventos|vencimentos)/i.test(l)) {
             if (val !== null && val > 0) totais.proventos = val;
             return;
           }
-          if (/total de descontos/i.test(l) && !/total de (proventos|vencimentos)/i.test(l)) {
+          if (/total\s+(?:de\s+)?descontos/i.test(l)) {
             if (val !== null && val > 0) totais.descontosPapel = val;
             return;
           }
@@ -3077,6 +3129,26 @@ Plano de saúde 95,50</textarea>
              zero com desconto 0,00 é provento. Valor zerado nunca vira
              item. Vale para PDF com texto e para foto/OCR com as duas
              colunas na mesma linha. */
+          /* Layout privado lado a lado: provento à esquerda, desconto
+             conhecido à direita, na MESMA linha — "Salário mensal
+             3.800,00  INSS 398,12". Corta no rótulo do desconto: a
+             direita é desconto, a esquerda é provento/referência.
+             Sem rótulo conhecido à direita, não chuta (regra abaixo). */
+          if (vs.length >= 2) {
+            const mDesc = l.match(/\b(INSS|IRRF|vale\s+(?:transporte|refei[cç][aã]o|alimenta[cç][aã]o)|plano\s+de\s+sa[uú]de|empr[eé]stimo\s+consignado|consignado|pens[aã]o\s+aliment[ií]cia|sindicato|mensalidade|adiantamento|farm[aá]cia|odonto|seguro\s+de\s+vida)\b/i);
+            if (mDesc && mDesc.index > 0) {
+              const esquerda = l.slice(0, mDesc.index).trim();
+              const direita = l.slice(mDesc.index).trim();
+              const vsEsq = valoresLinha(esquerda);
+              const vsDir = valoresLinha(direita);
+              if (vsEsq.length >= 1 && vsDir.length === 1 && vsDir[0] > 0) {
+                if (/sal[aá]rio/i.test(esquerda) && salBase === null) salBase = vsEsq[vsEsq.length - 1];
+                proventos.push(esquerda);
+                linhas.push(direita);
+                return;
+              }
+            }
+          }
           if (vs.length >= 2) {
             const venc = vs[vs.length - 2];
             const desc = vs[vs.length - 1];
@@ -3178,6 +3250,20 @@ Plano de saúde 95,50</textarea>
          quantas linhas de desconto foram encontradas. */
       let ccTotaisPapel = {};
       let ccAvisosLeitura = [];
+      /* Estado da última leitura: "lendo", "falha" ou null. Sem isso,
+         foto que falhava deixava o exemplo/resultado anterior na tela
+         com "Tudo OK" — o defeito mais perigoso da bateria de testes. */
+      let ccEstadoLeitura = null;
+      function limparResultadoContracheque(aviso, estado) {
+        ccTotaisPapel = {};
+        ccAvisosLeitura = aviso ? [aviso] : [];
+        ccEstadoLeitura = estado || "falha";
+        mostrarCabecalhoContracheque({});
+        $("ccDesc").value = "";
+        $("ccSalRef").value = "";
+        mostrarNotaSalRef(null);
+        conferirDescontos();
+      }
       function mostrarNotaSalRef(nota) {
         const el = $("ccSalRefNota");
         if (!el) return;
@@ -3194,11 +3280,26 @@ Plano de saúde 95,50</textarea>
              preenche número que pode estar errado. */
           $("ccSalRef").value = "";
           mostrarNotaSalRef("As duas leituras da foto discordaram do salário, então não preenchi chute nenhum. Digite o salário de referência para ver os percentuais.");
-        } else {
-          if (salValor !== null) $("ccSalRef").value = salValor;
+        } else if (salValor !== null) {
+          $("ccSalRef").value = salValor;
           mostrarNotaSalRef(salNota);
+        } else {
+          /* Leitura nova sem salário legível: referência velha/exemplo
+             sai da tela, senão o percentual mente. */
+          $("ccSalRef").value = "";
+          mostrarNotaSalRef(linhas.length
+            ? "Não achei o salário de referência nesse documento, então não preenchi chute nenhum. Digite o salário para ver os percentuais."
+            : null);
         }
-        if (linhas.length) $("ccDesc").value = linhas.join("\n");
+        /* SEMPRE substitui a caixinha — inclusive com vazio. Leitura
+           que falhou nunca deixa desconto de exemplo/anterior na tela. */
+        $("ccDesc").value = linhas.join("\n");
+        if (linhas.length) {
+          ccEstadoLeitura = null;
+        } else {
+          ccEstadoLeitura = "falha";
+          ccAvisosLeitura.unshift("Não consegui enxergar valores de descontos nesse documento. O resultado anterior foi apagado para não confundir — tente foto mais reta, com boa luz e o papel inteiro, ou o PDF. Não inventei número nenhum.");
+        }
         conferirDescontos();
         return linhas.length;
       }
@@ -3221,14 +3322,26 @@ Plano de saúde 95,50</textarea>
              caixinha do contracheque anterior fingindo ser deste. */
           mostrarCabecalhoContracheque({});
         }
-        if (salValor !== null) $("ccSalRef").value = salValor;
-        mostrarNotaSalRef(salNota);
+        if (salValor !== null) {
+          $("ccSalRef").value = salValor;
+          mostrarNotaSalRef(salNota);
+        } else if (Object.keys(cab).length || RE_REFERENCIA.test(txt)) {
+          $("ccSalRef").value = "";
+          mostrarNotaSalRef(linhas.length
+            ? "Não achei o salário de referência nesse texto. Digite o salário para ver os percentuais."
+            : null);
+        }
         $("ccDesc").value = linhas.join("\n");
+        ccEstadoLeitura = linhas.length ? null : (txt.trim() ? "falha" : null);
+        if (!linhas.length && txt.trim()) {
+          ccAvisosLeitura.unshift("Não encontrei descontos nesse texto. Confira se colou o contracheque inteiro ou digite um desconto por linha, com nome e valor.");
+        }
         conferirDescontos();
       }
 
       async function lerPdfContracheque(file) {
         if (!file) return;
+        limparResultadoContracheque("Lendo o novo PDF… o resultado anterior foi apagado para não confundir.", "lendo");
         $("pdfStatusText").textContent = "Lendo contracheque localmente…";
         try {
           const doc = await abrirPdf(file);
@@ -3258,6 +3371,7 @@ Plano de saúde 95,50</textarea>
             showToast("PDF sem descontos legíveis");
           }
         } catch (_) {
+          limparResultadoContracheque("Não foi possível ler esse PDF, então apaguei o resultado anterior para não confundir. Tente a foto ou cole os descontos.");
           $("pdfStatusText").textContent = "Não foi possível ler esse PDF. Tente a foto ou cole os descontos.";
           showToast("Erro ao ler PDF");
         }
@@ -3310,11 +3424,14 @@ Plano de saúde 95,50</textarea>
       /* Lê uma ou mais imagens (foto ou páginas de PDF escaneado) com o
          mesmo leitor, progresso real somando todas as páginas. */
       /* Prepara a foto para o OCR, aqui no aparelho: amplia foto
-         pequena, reduz foto gigante, escala de cinza e contraste
-         esticado pelos percentis (sombra e brilho achatam o texto).
-         Binarização foi testada e piorou foto torta com brilho, então
-         não entra. Se algo falhar, devolve a imagem original. */
-      async function prepararImagemOcr(imagem) {
+         pequena, reduz foto gigante, gira (foto deitada/de cabeça
+         para baixo), escala de cinza e contraste esticado pelos
+         percentis (sombra e brilho achatam o texto). Binarização foi
+         testada e piorou foto torta com brilho, então não entra.
+         Se algo falhar, devolve a imagem original. */
+      async function prepararImagemOcr(imagem, opcoes) {
+        opcoes = opcoes || {};
+        const rotacao = ((opcoes.rotacao || 0) % 360 + 360) % 360;
         try {
           let fonte = imagem, largura, altura, fechar = null;
           if (imagem && typeof imagem.getContext === "function") {
@@ -3332,15 +3449,24 @@ Plano de saúde 95,50</textarea>
             largura = fonte.naturalWidth; altura = fonte.naturalHeight;
             fechar = () => URL.revokeObjectURL(url);
           }
+          const deitada = rotacao === 90 || rotacao === 270;
+          const largEfetiva = deitada ? altura : largura;
           let escala = 1;
-          if (largura < 1600) escala = Math.min(2, 2000 / largura);
-          else if (largura > 2800) escala = 2800 / largura;
+          if (opcoes.larguraMax) escala = Math.min(1, opcoes.larguraMax / largEfetiva);
+          else if (largEfetiva < 1600) escala = Math.min(2, 2000 / largEfetiva);
+          else if (largEfetiva > 2800) escala = 2800 / largEfetiva;
           const canvas = document.createElement("canvas");
-          canvas.width = Math.round(largura * escala);
-          canvas.height = Math.round(altura * escala);
+          canvas.width = Math.round((deitada ? altura : largura) * escala);
+          canvas.height = Math.round((deitada ? largura : altura) * escala);
           const ctx = canvas.getContext("2d", { willReadFrequently: true });
-          ctx.drawImage(fonte, 0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(rotacao * Math.PI / 180);
+          ctx.drawImage(fonte, -largura * escala / 2, -altura * escala / 2,
+            largura * escala, altura * escala);
           if (fechar) fechar();
+          if (opcoes.contraste === false) return canvas;
           const dados = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const px = dados.data;
           const hist = new Array(256).fill(0);
@@ -3366,55 +3492,108 @@ Plano de saúde 95,50</textarea>
         }
       }
 
-      async function transcreverImagens(imagens, progressEl, rotulo, opcoes) {
+      function finalizarProgressoOcr(progressEl) {
         const bar = progressEl.querySelector("i");
         const label = progressEl.querySelector("span");
-        const faixa = (opcoes && opcoes.faixa) || [0, 100];
-        const prefixo = (opcoes && opcoes.prefixo) || "";
+        bar.style.width = "100%";
+        label.textContent = "Leitura pronta: 100%";
+        setTimeout(() => progressEl.classList.remove("on"), 1200);
+      }
+
+      /* Várias leituras com o MESMO leitor (original, preparada,
+         rotações de sondagem): progresso real somando todas, sem
+         recarregar o Tesseract a cada tentativa. Cada tarefa:
+         {fonte, preparar, rotacao, larguraMax}. Devolve os textos
+         na mesma ordem (string vazia quando não leu nada). */
+      async function ocrTarefas(tarefas, progressEl, rotulo, faixa, prefixo) {
+        faixa = faixa || [0, 100];
+        prefixo = prefixo || "";
+        const bar = progressEl.querySelector("i");
+        const label = progressEl.querySelector("span");
         progressEl.classList.add("on");
         bar.style.width = Math.max(2, faixa[0]) + "%";
         label.textContent = prefixo + "Preparando o leitor de foto…";
-        try {
-          const Tesseract = await carregarTesseract();
-          let paginaAtual = 0;
-          const worker = await Tesseract.createWorker("por", 1, {
-            logger: m => {
-              const pctPagina = m.progress || 0;
-              const bruto = (paginaAtual + pctPagina) / imagens.length;
-              const pct = Math.round(faixa[0] + bruto * (faixa[1] - faixa[0]));
-              bar.style.width = Math.max(2, pct) + "%";
-              label.textContent = prefixo + (OCR_STATUS[m.status] || rotulo || "Lendo a foto…") + " " + pct + "%"
-                + (imagens.length > 1 ? " (página " + (paginaAtual + 1) + " de " + imagens.length + ")" : "");
-            }
-          });
-          try {
-            const textos = [];
-            for (let i = 0; i < imagens.length; i++) {
-              paginaAtual = i;
-              const alvo = (opcoes && opcoes.preparar) ? await prepararImagemOcr(imagens[i]) : imagens[i];
-              const { data } = await worker.recognize(alvo);
-              if (data.text && data.text.trim()) textos.push(data.text.trim());
-            }
-            bar.style.width = faixa[1] + "%";
-            if (faixa[1] >= 100) label.textContent = "Leitura pronta: 100%";
-            return textos.join("\n").trim();
-          } finally {
-            await worker.terminate();
+        const Tesseract = await carregarTesseract();
+        let tarefaAtual = 0;
+        const worker = await Tesseract.createWorker("por", 1, {
+          logger: m => {
+            const bruto = (tarefaAtual + (m.progress || 0)) / tarefas.length;
+            const pct = Math.round(faixa[0] + bruto * (faixa[1] - faixa[0]));
+            bar.style.width = Math.max(2, pct) + "%";
+            label.textContent = prefixo + (OCR_STATUS[m.status] || rotulo || "Lendo a foto…") + " " + pct + "%"
+              + (tarefas.length > 1 ? " (leitura " + (tarefaAtual + 1) + " de " + tarefas.length + ")" : "");
           }
+        });
+        try {
+          const textos = [];
+          for (let i = 0; i < tarefas.length; i++) {
+            tarefaAtual = i;
+            const t = tarefas[i];
+            const alvo = (t.preparar || t.rotacao || t.larguraMax)
+              ? await prepararImagemOcr(t.fonte, {
+                  rotacao: t.rotacao || 0,
+                  larguraMax: t.larguraMax || 0,
+                  contraste: t.preparar ? true : false
+                })
+              : t.fonte;
+            const { data } = await worker.recognize(alvo);
+            textos.push(data.text ? data.text.trim() : "");
+          }
+          bar.style.width = faixa[1] + "%";
+          if (faixa[1] >= 100) finalizarProgressoOcr(progressEl);
+          return textos;
         } finally {
-          if (faixa[1] >= 100) setTimeout(() => progressEl.classList.remove("on"), 1200);
+          await worker.terminate();
         }
       }
 
-      /* Contracheque por foto: lê duas vezes — foto original e foto
-         preparada (cinza + contraste) — e fica com a leitura que fizer
-         mais sentido. Se as duas discordarem do salário, avisa e não
-         preenche referência chutada. Foto nunca sai do aparelho. */
-      async function transcreverContrachequeImagens(imagens, progressEl, rotulo) {
-        const original = await transcreverImagens(imagens, progressEl, rotulo,
-          { faixa: [0, 50], prefixo: "Leitura 1 de 2 — " });
-        const preparada = await transcreverImagens(imagens, progressEl, rotulo,
-          { preparar: true, faixa: [50, 100], prefixo: "Leitura 2 de 2 — " });
+      /* Lê uma ou mais imagens (foto ou páginas de PDF escaneado),
+         progresso real somando todas as páginas. */
+      async function transcreverImagens(imagens, progressEl, rotulo, opcoes) {
+        const tarefas = imagens.map(fonte => ({
+          fonte, preparar: !!(opcoes && opcoes.preparar)
+        }));
+        const textos = await ocrTarefas(tarefas, progressEl, rotulo,
+          (opcoes && opcoes.faixa) || [0, 100], (opcoes && opcoes.prefixo) || "");
+        return textos.filter(Boolean).join("\n").trim();
+      }
+
+      /* Nota de sanidade de uma leitura de carta: palavras comuns do
+         português e termos de carta contam a favor. Foto deitada ou
+         de cabeça para baixo sai quase zerada — é o sinal para tentar
+         girar. Carta reta, mesmo desbotada, pontua alto. */
+      const PALAVRAS_CARTA = ["de", "a", "o", "que", "do", "da", "em", "para", "com", "não", "nao",
+        "prazo", "dias", "valor", "pagamento", "benefício", "beneficio", "carta", "documento",
+        "senhor", "senhora", "prezado", "prezada", "vencimento", "débito", "debito", "banco",
+        "inss", "exigência", "exigencia", "recurso", "contrato", "saldo", "total", "data"];
+      function pontuarTextoCarta(txt) {
+        const norm = " " + (txt || "").toLowerCase().replace(/[^a-zà-ÿ0-9]+/g, " ") + " ";
+        let nota = 0;
+        for (const palavra of PALAVRAS_CARTA) {
+          const achados = norm.split(" " + palavra + " ").length - 1;
+          nota += Math.min(achados, 3);
+        }
+        return nota;
+      }
+
+      /* Print de tela de celular: a carta vem pequena no meio e o OCR
+         lê a interface junto (hora, 5G, bateria, botões). Remove só
+         linhas que são claramente interface — nunca texto da carta. */
+      function limparLinhasInterface(txt) {
+        const linhas = (txt || "").split("\n");
+        const temInterface = /refazer foto/i.test(txt) && /traduzir/i.test(txt);
+        return linhas.filter(l => {
+          const t = l.trim();
+          if (/^\d{1,2}:\d{2}$/.test(t)) return false;
+          if (/^(5g|4g|3g|lte|wi-?fi)\b/i.test(t) && t.length <= 12) return false;
+          if (/^\d{1,3}%$/.test(t)) return false;
+          if (/^refazer foto$/i.test(t) || /^traduzir$/i.test(t) || /^refazer foto\s+traduzir$/i.test(t)) return false;
+          if (temInterface && /^(tradutor de carta|foto recebida pelo whatsapp)$/i.test(t)) return false;
+          return true;
+        }).join("\n").trim();
+      }
+
+      function escolherLeituraContracheque(original, preparada) {
         if (!original) return { txt: preparada, meta: {} };
         if (!preparada) return { txt: original, meta: {} };
         const pOriginal = pontuarLeituraContracheque(original);
@@ -3432,8 +3611,82 @@ Plano de saúde 95,50</textarea>
         return { txt: usarPreparada ? preparada : original, meta };
       }
 
+      /* Contracheque por foto: lê duas vezes — foto original e foto
+         preparada (cinza + contraste) — e fica com a leitura que fizer
+         mais sentido. Se as duas saírem fracas (foto deitada ou de
+         cabeça para baixo), sonda as rotações em tamanho reduzido,
+         escolhe a orientação pela nota de sanidade e relê completa
+         só na boa — sem travar celular fraco com 8 leituras cheias.
+         Foto nunca sai do aparelho. */
+      async function transcreverContrachequeImagens(imagens, progressEl, rotulo) {
+        if (imagens.length > 1) {
+          const original = await transcreverImagens(imagens, progressEl, rotulo,
+            { faixa: [0, 50], prefixo: "Leitura 1 de 2 — " });
+          const preparada = await transcreverImagens(imagens, progressEl, rotulo,
+            { preparar: true, faixa: [50, 100], prefixo: "Leitura 2 de 2 — " });
+          return escolherLeituraContracheque(original, preparada);
+        }
+        const file = imagens[0];
+        const [original, preparada] = await ocrTarefas([
+          { fonte: file },
+          { fonte: file, preparar: true }
+        ], progressEl, rotulo, [0, 50], "Leitura 1 de 2 — ");
+        const melhor = [original, preparada]
+          .map(txt => ({ txt, ...pontuarLeituraContracheque(txt) }))
+          .sort((a, b) => b.nota - a.nota)[0];
+        if (melhor.itens >= 2 && melhor.nota >= 25) {
+          finalizarProgressoOcr(progressEl);
+          return escolherLeituraContracheque(original, preparada);
+        }
+        const rotacoes = [90, 180, 270];
+        const sondas = await ocrTarefas(
+          rotacoes.map(rotacao => ({ fonte: file, preparar: true, rotacao, larguraMax: 1200 })),
+          progressEl, rotulo, [50, 75], "Foto deitada? Tentando girar — ");
+        const melhorSonda = sondas
+          .map((txt, i) => ({ txt, rotacao: rotacoes[i], ...pontuarLeituraContracheque(txt) }))
+          .sort((a, b) => b.nota - a.nota)[0];
+        if (!melhorSonda || melhorSonda.itens === 0 || melhorSonda.nota <= melhor.nota) {
+          finalizarProgressoOcr(progressEl);
+          return escolherLeituraContracheque(original, preparada);
+        }
+        const [origGirada, prepGirada] = await ocrTarefas([
+          { fonte: file, rotacao: melhorSonda.rotacao },
+          { fonte: file, preparar: true, rotacao: melhorSonda.rotacao }
+        ], progressEl, rotulo, [75, 100], "Achei a posição certa — ");
+        const escolha = escolherLeituraContracheque(origGirada, prepGirada);
+        if (!escolha.txt) escolha.txt = melhorSonda.txt;
+        return escolha;
+      }
+
+      /* Carta por foto: leitura preparada; se sair fraca (deitada ou
+         de cabeça para baixo), sonda rotações reduzidas e relê
+         completa só na orientação boa. */
       async function transcreverFoto(file, progressEl) {
-        return transcreverImagens([file], progressEl, "Lendo a foto, letra por letra…", { preparar: true });
+        const [txt0] = await ocrTarefas(
+          [{ fonte: file, preparar: true }],
+          progressEl, "Lendo a foto, letra por letra…", [0, 45], "");
+        const nota0 = pontuarTextoCarta(txt0);
+        if (nota0 >= 10) {
+          finalizarProgressoOcr(progressEl);
+          return limparLinhasInterface(txt0);
+        }
+        const rotacoes = [90, 180, 270];
+        const sondas = await ocrTarefas(
+          rotacoes.map(rotacao => ({ fonte: file, preparar: true, rotacao, larguraMax: 1200 })),
+          progressEl, "Lendo a foto, letra por letra…", [45, 75],
+          "Foto deitada? Tentando girar — ");
+        const melhorSonda = sondas
+          .map((txt, i) => ({ txt, rotacao: rotacoes[i], nota: pontuarTextoCarta(txt) }))
+          .sort((a, b) => b.nota - a.nota)[0];
+        if (!melhorSonda || melhorSonda.nota <= nota0) {
+          finalizarProgressoOcr(progressEl);
+          return limparLinhasInterface(txt0);
+        }
+        const [txtGirado] = await ocrTarefas(
+          [{ fonte: file, preparar: true, rotacao: melhorSonda.rotacao }],
+          progressEl, "Lendo a foto, letra por letra…", [75, 100],
+          "Achei a posição certa — ");
+        return limparLinhasInterface(txtGirado || melhorSonda.txt);
       }
 
       $("btnCcFoto").addEventListener("click", () => $("ccFotoInput").click());
@@ -3441,6 +3694,7 @@ Plano de saúde 95,50</textarea>
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
+        limparResultadoContracheque("Lendo a nova foto… o resultado anterior foi apagado para não confundir.", "lendo");
         $("ccFotoStatus").textContent = "Lendo a foto aqui no aparelho… a primeira vez demora um pouco mais, porque o leitor de foto precisa baixar.";
         try {
           const leitura = await transcreverContrachequeImagens([file], $("ccOcrProgress"), "Lendo a foto, letra por letra…");
@@ -3453,6 +3707,7 @@ Plano de saúde 95,50</textarea>
             showToast("Foto sem valores legíveis");
           }
         } catch (_) {
+          limparResultadoContracheque("Não consegui ler essa foto, então apaguei o resultado anterior para não confundir. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou tente o PDF.");
           $("ccFotoStatus").textContent = "Não consegui ler essa foto agora. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou tente o PDF.";
           showToast("Erro ao ler a foto");
         }
@@ -3559,8 +3814,10 @@ Plano de saúde 95,50</textarea>
         $("ccTotal").textContent = brl(total);
         $("ccQtd").textContent = rows.length;
         $("ccPct").textContent = pctTotal !== null ? pctTotal.toFixed(1) + "%" : "—";
-        $("ccStatus").textContent = alertas.length ? alertas.length + " alerta(s)" : "Tudo OK";
-        $("ccStatus").className = "kpi-box-val " + (alertas.length ? "warn" : "ok");
+        $("ccStatus").textContent = !rows.length
+          ? (ccEstadoLeitura === "lendo" ? "Lendo…" : ccEstadoLeitura === "falha" ? "Não li" : "Sem descontos")
+          : alertas.length ? alertas.length + " alerta(s)" : "Tudo OK";
+        $("ccStatus").className = "kpi-box-val " + ((alertas.length || !rows.length) ? "warn" : "ok");
 
         $("ccAlertas").innerHTML = alertas.length
           ? '<div class="alert-box"><strong>Pontos de atenção:</strong><br>' + alertas.map(a => "• " + escHtml(a)).join("<br>") + "</div>"
@@ -3581,6 +3838,7 @@ Plano de saúde 95,50</textarea>
       $("btnCcExemplo").addEventListener("click", () => {
         ccTotaisPapel = {};
         ccAvisosLeitura = [];
+        ccEstadoLeitura = null;
         mostrarNotaSalRef(null);
         mostrarCabecalhoContracheque({});
         $("ccSalRef").value = 2500;
@@ -3591,6 +3849,7 @@ Plano de saúde 95,50</textarea>
       $("btnCcLimpar").addEventListener("click", () => {
         ccTotaisPapel = {};
         ccAvisosLeitura = [];
+        ccEstadoLeitura = null;
         mostrarNotaSalRef(null);
         mostrarCabecalhoContracheque({});
         $("ccDesc").value = "";
@@ -3601,6 +3860,54 @@ Plano de saúde 95,50</textarea>
          ABA 3: TRADUTOR DE CARTAS (BANCO E GOVERNO)
          ====================================================================== */
       const DICIONARIO = {
+        "junta de recursos da previdência social": "grupo do INSS que julga o recurso de quem teve o pedido negado",
+        "junta de recursos": "grupo que julga o recurso de quem teve o pedido negado",
+        "data de início do benefício (dib)": "data em que o benefício começa a contar (DIB)",
+        "data de início do benefício": "data em que o benefício começa a contar",
+        "renda mensal inicial (rmi)": "valor do primeiro mês do benefício (RMI)",
+        "renda mensal inicial": "valor do primeiro mês do benefício",
+        "cumprimento da exigência": "entrega dos documentos que o INSS pediu",
+        "cumprir exigência": "entregar os documentos que o INSS pediu",
+        "cumprir a exigência": "entregar os documentos que o INSS pediu",
+        "elementos comprobatórios": "provas e documentos que comprovam o direito",
+        "elemento comprobatório": "prova ou documento que comprova o direito",
+        "recursos administrativos": "pedidos para o próprio INSS rever a decisão, sem ir à Justiça",
+        "recurso administrativo": "pedido para o próprio INSS rever a decisão, sem ir à Justiça",
+        "interposição de recurso administrativo": "apresentação do pedido para o INSS rever a decisão",
+        "interposição de recurso": "apresentação do pedido para rever a decisão",
+        "decisões denegatórias": "decisões que negaram o pedido",
+        "decisão denegatória": "decisão que negou o pedido",
+        "benefícios pleiteados": "benefícios que foram pedidos",
+        "benefício pleiteado": "benefício que foi pedido",
+        "vínculos empregatícios": "empregos registrados",
+        "vínculo empregatício": "emprego registrado",
+        "contribuintes individuais": "quem paga o INSS por conta própria, sem patrão",
+        "contribuinte individual": "quem paga o INSS por conta própria, sem patrão",
+        "carnês de recolhimento": "carnês usados para pagar o INSS por conta própria",
+        "carnê de recolhimento": "carnê usado para pagar o INSS por conta própria",
+        "agendamento prévio": "marcação de horário com antecedência",
+        "indeferimentos": "negativas do pedido",
+        "indeferimento": "negativa do pedido",
+        "deferimentos": "aprovações do pedido",
+        "deferimento": "aprovação do pedido",
+        "requerimentos": "pedidos feitos ao INSS",
+        "requerimento": "pedido feito ao INSS",
+        "competências": "meses a que as contribuições se referem",
+        "competência": "mês a que a contribuição se refere",
+        "retroativos": "valores atrasados de meses passados",
+        "retroativas": "de meses passados, pagas depois",
+        "retroativo": "valor atrasado de meses passados",
+        "retroativa": "de meses passados, paga depois",
+        "seguradas": "pessoas inscritas no INSS",
+        "segurados": "pessoas inscritas no INSS",
+        "segurada": "pessoa inscrita no INSS",
+        "segurado": "pessoa inscrita no INSS",
+        "pleiteados": "que foram pedidos",
+        "pleiteadas": "que foram pedidas",
+        "pleiteado": "que foi pedido",
+        "pleiteada": "que foi pedida",
+        "DIB": "data em que o benefício começa a contar",
+        "RMI": "valor do primeiro mês do benefício",
         "ações de execução de título extrajudicial": "processos de cobrança na Justiça usando documentos que já permitem cobrar a dívida",
         "ação de execução de título extrajudicial": "processo de cobrança na Justiça usando um documento que já permite cobrar a dívida",
         "execução de título extrajudicial": "cobrança na Justiça usando um documento que já permite cobrar a dívida",
@@ -3811,6 +4118,26 @@ Plano de saúde 95,50</textarea>
           : "Traduza a carta primeiro para imprimir — a folha sai só com a tradução e o glossário, para levar no banco ou no advogado.";
       }
 
+      /* Conferência interna de comprovante: valor do documento +
+         multa e juros tem que dar o valor pago. Se não der, algum
+         número foi lido errado (papel térmico apagado adora inventar
+         um dígito) — sinaliza, nunca corrige chutando. */
+      function conferirComprovante(txt) {
+        const pegar = rotulo => {
+          const m = txt.match(new RegExp(rotulo + "[^0-9]{0,20}(\\d{1,3}(?:\\.\\d{3})*,\\d{2})", "i"));
+          return m ? parseFloat(m[1].replace(/\./g, "").replace(",", ".")) : null;
+        };
+        const documento = pegar("valor do documento");
+        const multa = pegar("multa e juros");
+        const pago = pegar("valor pago");
+        if (documento === null || multa === null || pago === null) return null;
+        if (Math.abs(documento + multa - pago) <= 0.01) return null;
+        const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        return "Conferência dos valores: o documento (" + fmt(documento) + ") mais multa e juros ("
+          + fmt(multa) + ") daria " + fmt(documento + multa) + ", mas o valor pago lido foi " + fmt(pago)
+          + ". Algum número pode ter sido lido errado da foto — confira no papel original antes de confiar.";
+      }
+
       function traduzirCarta() {
         const original = $("cartaInput").value.trim();
         if (!original) {
@@ -3819,7 +4146,7 @@ Plano de saúde 95,50</textarea>
           $("tradGlossarioWrap").classList.add("hidden");
           ultimaTraducaoTexto = "";
           atualizarBotaoImprimirTraducao();
-          return;
+          return 0;
         }
 
         /* Uma passada só, do termo mais longo para o mais curto e com
@@ -3870,7 +4197,10 @@ Plano de saúde 95,50</textarea>
 
         ultimaTraducaoTexto = textoLimpo;
         atualizarBotaoImprimirTraducao();
-        $("tradOutput").innerHTML = html;
+        const avisoComprovante = conferirComprovante(original);
+        $("tradOutput").innerHTML = (avisoComprovante
+          ? '<div class="alert-box"><strong>Ponto de atenção:</strong> ' + escHtml(avisoComprovante) + "</div>"
+          : "") + html;
         $("tradCount").textContent = encontrados.size + (encontrados.size === 1 ? " termo traduzido" : " termos traduzidos");
 
         if (encontrados.size) {
@@ -3881,6 +4211,28 @@ Plano de saúde 95,50</textarea>
         } else {
           $("tradGlossarioWrap").classList.add("hidden");
         }
+        return encontrados.size;
+      }
+
+      /* Leitura nova (foto/PDF) apaga tradução anterior na hora: se a
+         leitura falhar, nunca fica tradução velha fingindo ser da
+         carta nova. */
+      function limparTraducaoAnterior() {
+        $("cartaInput").value = "";
+        traduzirCarta();
+      }
+      function aplicarTextoCarta(txt, statusEl, mensagemOk) {
+        const limpo = limparLinhasInterface(txt);
+        if (limpo.length < 10 || pontuarTextoCarta(limpo) < 3) {
+          limparTraducaoAnterior();
+          statusEl.textContent = "Não consegui ler essa carta direito — a tradução anterior foi apagada para não confundir. Tente foto bem de frente, com boa luz e a carta inteira na tela; se ela estiver deitada ou de cabeça para baixo, eu tento girar sozinha. Ou importe o PDF, ou cole o texto.";
+          showToast("Carta sem leitura legível");
+          return false;
+        }
+        $("cartaInput").value = limpo;
+        traduzirCarta();
+        statusEl.textContent = mensagemOk;
+        return true;
       }
 
       document.querySelectorAll("[data-carta]").forEach(btn => {
@@ -3913,11 +4265,13 @@ Plano de saúde 95,50</textarea>
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
-        $("cartaImportStatus").textContent = "Lendo o PDF aqui no aparelho…";
+        limparTraducaoAnterior();
+        $("cartaImportStatus").textContent = "Lendo o PDF aqui no aparelho… a tradução anterior foi apagada para não confundir.";
         try {
           const doc = await abrirPdf(file);
           let txt = await extrairTextoDoc(doc);
           let escaneado = false;
+          let cortadoInfo = "";
           if (txt.length < 20) {
             /* PDF só de imagem: desenha as páginas e transcreve como foto. */
             escaneado = true;
@@ -3925,24 +4279,21 @@ Plano de saúde 95,50</textarea>
             const { imagens, cortado, totalPaginas } = await renderizarPaginasPdf(doc);
             txt = await transcreverImagens(imagens, $("cartaOcrProgress"), "Transcrevendo o PDF escaneado como foto", { preparar: true });
             if (cortado) {
-              $("cartaImportStatus").textContent = "Li as primeiras " + MAX_PAGINAS_OCR + " páginas desse PDF (ele tem " + totalPaginas + "). Se a carta continuar depois disso, envie as outras páginas separadas.";
+              cortadoInfo = "Li as primeiras " + MAX_PAGINAS_OCR + " páginas desse PDF (ele tem " + totalPaginas + "). Se a carta continuar depois disso, envie as outras páginas separadas.";
             }
           }
-          if (txt.length < 10) {
-            $("cartaImportStatus").textContent = "Não consegui enxergar texto nesse PDF. Tente fotografar a carta bem de frente, com boa luz, ou colar o texto.";
-            showToast("PDF sem texto legível");
-            return;
-          }
-          $("cartaInput").value = txt;
-          traduzirCarta();
-          if (!escaneado) {
-            $("cartaImportStatus").textContent = "PDF importado: o texto caiu na caixinha e já traduzi. Se alguma palavra veio quebrada do PDF, é só corrigir no texto e tocar em traduzir de novo.";
-          } else if ($("cartaImportStatus").textContent.indexOf("primeiras") === -1) {
-            $("cartaImportStatus").textContent = "PDF escaneado transcrito e traduzido. Confira o texto na caixinha: leitura de foto pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo.";
+          const okPdf = aplicarTextoCarta(txt, $("cartaImportStatus"),
+            escaneado
+              ? "PDF escaneado transcrito e traduzido. Confira o texto na caixinha: leitura de foto pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo."
+              : "PDF importado: o texto caiu na caixinha e já traduzi. Se alguma palavra veio quebrada do PDF, é só corrigir no texto e tocar em traduzir de novo.");
+          if (!okPdf) return;
+          if (escaneado && cortadoInfo) {
+            $("cartaImportStatus").textContent = cortadoInfo + " " + $("cartaImportStatus").textContent;
           }
           showToast(escaneado ? "PDF escaneado transcrito!" : "PDF da carta importado!");
         } catch (_) {
-          $("cartaImportStatus").textContent = "Não foi possível ler esse PDF. Tente fotografar a carta ou colar o texto.";
+          limparTraducaoAnterior();
+          $("cartaImportStatus").textContent = "Não foi possível ler esse PDF, então apaguei a tradução anterior para não confundir. Tente fotografar a carta ou colar o texto.";
           showToast("Erro ao ler PDF");
         }
       });
@@ -3952,20 +4303,16 @@ Plano de saúde 95,50</textarea>
         const file = e.target.files[0];
         e.target.value = "";
         if (!file) return;
-        $("cartaImportStatus").textContent = "Transcrevendo a foto aqui no aparelho… a primeira vez demora um pouco mais, porque o leitor de foto precisa baixar.";
+        limparTraducaoAnterior();
+        $("cartaImportStatus").textContent = "Transcrevendo a foto aqui no aparelho… a tradução anterior foi apagada para não confundir. A primeira vez demora um pouco mais, porque o leitor de foto precisa baixar.";
         try {
           const txt = await transcreverFoto(file, $("cartaOcrProgress"));
-          if (txt.length < 10) {
-            $("cartaImportStatus").textContent = "Não consegui enxergar texto nessa foto. Tente outra, bem de frente, com boa luz e a carta inteira na tela.";
-            showToast("Foto sem texto legível");
-            return;
-          }
-          $("cartaInput").value = txt;
-          traduzirCarta();
-          $("cartaImportStatus").textContent = "Foto transcrita e traduzida. Confira o texto na caixinha: foto torta ou escura pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo.";
-          showToast("Carta fotografada e traduzida!");
+          const okFoto = aplicarTextoCarta(txt, $("cartaImportStatus"),
+            "Foto transcrita e traduzida. Confira o texto na caixinha: foto torta ou escura pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo.");
+          if (okFoto) showToast("Carta fotografada e traduzida!");
         } catch (_) {
-          $("cartaImportStatus").textContent = "Não consegui ler essa foto agora. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou importe o PDF.";
+          limparTraducaoAnterior();
+          $("cartaImportStatus").textContent = "Não consegui ler essa foto agora, então apaguei a tradução anterior para não confundir. Confira sua internet na primeira leitura (o leitor baixa uma vez) ou importe o PDF.";
           showToast("Erro ao ler a foto");
         }
       });
