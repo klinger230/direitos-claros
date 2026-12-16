@@ -2590,23 +2590,61 @@ Plano de saúde 95,50</textarea>
         $("ccCabecalho").hidden = !grid.children.length;
       }
 
-      /* Joga o texto (vindo de PDF ou de foto) no conferidor. Salário base,
-         proventos e líquido são REFERÊNCIA, nunca desconto. Linhas de
-         cabeçalho/identificação (empresa, CNPJ, CPF, admissão, matrícula,
-         cargo, departamento, competência) vão para as caixinhas próprias e
-         NUNCA entram na lista de descontos, nem como item zero. Devolve
+      /* Separa o texto do contracheque em cabeçalho, salário de referência
+         e linhas de desconto — a MESMA separação para PDF, foto e texto
+         colado na caixinha. Salário base, proventos e líquido são
+         REFERÊNCIA, nunca desconto. Linhas de cabeçalho/identificação
+         (empresa, CNPJ, CPF, admissão, matrícula, cargo, departamento,
+         competência) vão para as caixinhas próprias e NUNCA entram na
+         lista de descontos, nem como item zero. No texto colado aceita
+         valor inteiro ("Vale transporte 150"); no PDF/foto exige centavos
+         para não confundir código/data com valor. */
+      const RE_REFERENCIA = /sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i;
+      function separarTextoContracheque(txt, exigirCentavos) {
+        const cab = extrairCabecalhoContracheque(txt);
+        const todas = txt.split("\n").map(l => l.trim()).filter(Boolean)
+          .filter(l => exigirCentavos ? /\d+[.,]\d{2}/.test(l) : /\d/.test(l))
+          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
+        const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l)
+          && !/l[ií]quido|fam[ií]lia/i.test(l));
+        let salValor = null;
+        if (sal) {
+          const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)/);
+          if (v) salValor = v[1].includes(",") ? v[1].replace(/\./g, "").replace(",", ".") : v[1];
+        }
+        const linhas = todas.filter(l => !RE_REFERENCIA.test(l));
+        return { cab, salValor, linhas };
+      }
+
+      /* Joga o texto (vindo de PDF ou de foto) no conferidor. Devolve
          quantas linhas de desconto foram encontradas. */
       function aplicarTextoContracheque(txt) {
-        mostrarCabecalhoContracheque(extrairCabecalhoContracheque(txt));
-        const todas = txt.split("\n").map(l => l.trim())
-          .filter(l => /\d+[.,]\d{2}/.test(l))
-          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
-        const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
-        if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].includes(",") ? v[1].replace(/\./g,"").replace(",",".") : v[1]; }
-        const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
+        const { cab, salValor, linhas } = separarTextoContracheque(txt, true);
+        mostrarCabecalhoContracheque(cab);
+        if (salValor !== null) $("ccSalRef").value = salValor;
         if (linhas.length) $("ccDesc").value = linhas.join("\n");
         conferirDescontos();
         return linhas.length;
+      }
+
+      /* Botão "Conferir descontos": o texto colado passa pela mesma
+         separação do PDF/foto — cabeçalho vai para as caixinhas, salário
+         e líquido viram referência e só os descontos ficam na caixinha.
+         Se a pessoa só editou um desconto depois do PDF/foto (sem colar
+         cabeçalho novo), as caixinhas que já estavam na tela ficam. */
+      function conferirTextoColado() {
+        const txt = $("ccDesc").value;
+        const { cab, salValor, linhas } = separarTextoContracheque(txt, false);
+        if (Object.keys(cab).length) {
+          mostrarCabecalhoContracheque(cab);
+        } else if (RE_REFERENCIA.test(txt)) {
+          /* Colou um contracheque inteiro sem cabeçalho legível: não deixa
+             caixinha do contracheque anterior fingindo ser deste. */
+          mostrarCabecalhoContracheque({});
+        }
+        if (salValor !== null) $("ccSalRef").value = salValor;
+        $("ccDesc").value = linhas.join("\n");
+        conferirDescontos();
       }
 
       async function lerPdfContracheque(file) {
@@ -2729,7 +2767,8 @@ Plano de saúde 95,50</textarea>
       function conferirDescontos() {
         const salRef = Math.max(0, parseFloat($("ccSalRef").value) || 0);
         const linhas = $("ccDesc").value.split("\n").map(l => l.trim()).filter(Boolean)
-          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
+          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l))
+          .filter(l => !RE_REFERENCIA.test(l));
         let total = 0;
         const alertas = [];
         const rows = [];
@@ -2780,7 +2819,7 @@ Plano de saúde 95,50</textarea>
           : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Nenhum desconto informado.</td></tr>';
       }
 
-      $("btnConfDesc").addEventListener("click", () => { conferirDescontos(); showToast("Descontos conferidos!"); });
+      $("btnConfDesc").addEventListener("click", () => { conferirTextoColado(); showToast("Descontos conferidos!"); });
       $("ccSalRef").addEventListener("input", conferirDescontos);
       $("btnCcExemplo").addEventListener("click", () => {
         mostrarCabecalhoContracheque({});
