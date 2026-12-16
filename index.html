@@ -1909,7 +1909,10 @@ Plano de saúde 95,50</textarea>
             const tc = await pg.getTextContent();
             txt += tc.items.map(x => x.str).join("\n") + "\n";
           }
-          const linhas = txt.split("\n").filter(l => /\d+[.,]\d{2}/.test(l));
+          const todas = txt.split("\n").filter(l => /\d+[.,]\d{2}/.test(l));
+          const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l) && !/l[ií]quido/i.test(l));
+          if (sal) { const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2})/); if (v) $("ccSalRef").value = v[1].replace(/\./g,"").replace(",","."); }
+          const linhas = todas.filter(l => !/sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i.test(l));
           $("ccDesc").value = linhas.join("\n") || txt.slice(0, 600);
           $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
           conferirDescontos();
