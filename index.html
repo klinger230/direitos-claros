@@ -922,6 +922,9 @@
 
     .glossary-orig { color: var(--text-muted); text-decoration: line-through; display: block; }
     .glossary-new { color: var(--primary); font-weight: 700; }
+    .trad-print-hint { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; }
+    /* Aviso que só existe no papel, embaixo da tradução impressa */
+    .trad-print-note { display: none; }
 
     /* ==========================================================================
        ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
@@ -1459,6 +1462,48 @@
       body.print-contracheque .cc-cabecalho-nota { display: none !important; }
       body.print-contracheque .tab-panel:not(#panel-contracheque) { display: none !important; }
       body.print-contracheque #panel-contracheque { display: block !important; }
+      /* Escopo do botão "Imprimir tradução": só a carta traduzida —
+         texto com destaques legíveis em preto e branco (negrito +
+         sublinhado + borda, sem depender de cor), glossário e aviso
+         para levar a carta original junto. Fora: coluna de entrada
+         inteira (exemplos, importar/fotografar, caixa editável crua),
+         título/descrição e botões. */
+      body.print-tradutor .tab-panel:not(#panel-tradutor) { display: none !important; }
+      body.print-tradutor #panel-tradutor { display: block !important; }
+      body.print-tradutor #panel-tradutor .trad-input-col,
+      body.print-tradutor #tradCount,
+      body.print-tradutor .trad-print-hint { display: none !important; }
+      body.print-tradutor #panel-tradutor .two-col > * + * { margin-top: 0 !important; }
+      body.print-tradutor .translated-box {
+        background: #FFFFFF !important;
+        border: 1px solid #94A3B8 !important;
+        color: #000000 !important;
+        min-height: 0 !important;
+        font-size: 13.5px;
+      }
+      body.print-tradutor .term-mark {
+        background: #FFFFFF !important;
+        border: 1px solid #000000 !important;
+        color: #000000 !important;
+        font-weight: 800;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      body.print-tradutor .glossary-grid { display: block !important; }
+      body.print-tradutor .glossary-item { margin-bottom: 8px; }
+      body.print-tradutor .glossary-orig { color: #000000 !important; }
+      body.print-tradutor .glossary-new { color: #000000 !important; font-weight: 800; }
+      body.print-tradutor .trad-print-note {
+        display: block !important;
+        margin-top: 18px;
+        padding: 12px 14px;
+        border: 1px solid #94A3B8;
+        border-radius: 8px;
+        color: #000000 !important;
+        font-size: 12.5px;
+        line-height: 1.6;
+        break-inside: avoid;
+      }
       .alert-box {
         background: #FFFFFF !important;
         border: 1px solid #94A3B8 !important;
@@ -1856,7 +1901,7 @@ Plano de saúde 95,50</textarea>
          ====================================================================== -->
     <section id="panel-tradutor" class="tab-panel" role="tabpanel">
       <div class="panel-card two-col">
-        <div>
+        <div class="trad-input-col">
           <h2 class="section-h2">Tradutor de carta de banco e governo</h2>
           <p class="section-desc">Cole o texto difícil em "juridiquês" ou "banquês", importe o PDF da carta ou fotografe o papel — e leia em português simples. Tudo é lido no seu aparelho, sem enviar nada.</p>
 
@@ -1897,11 +1942,17 @@ Plano de saúde 95,50</textarea>
           <div class="action-row">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyTrad">Copiar tradução</button>
           </div>
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" id="btnPrintTradutor" style="width:100%;min-height:48px" disabled>Imprimir tradução</button>
+          </div>
+          <p class="trad-print-hint" id="tradPrintHint">Traduza a carta primeiro para imprimir — a folha sai só com a tradução e o glossário, para levar no banco ou no advogado.</p>
 
           <div id="tradGlossarioWrap" class="hidden" style="margin-top:18px">
             <strong style="font-size:13px;color:var(--text-secondary)">Glossário dos termos encontrados:</strong>
             <div class="glossary-grid" id="tradGlossario"></div>
           </div>
+
+          <p class="trad-print-note"><strong>Atenção:</strong> esta folha é só uma explicação da carta em português claro. Ela não substitui a carta original nem a orientação do banco ou de um advogado. Leve a carta original junto.</p>
         </div>
       </div>
     </section>
@@ -2244,7 +2295,8 @@ Plano de saúde 95,50</textarea>
         "print-demonstrativo": "Demonstrativo de rescisão e férias",
         "print-dias": "Calculadora de dias",
         "print-ambos": "Demonstrativo e calculadora de dias",
-        "print-contracheque": "Conferência de contracheque"
+        "print-contracheque": "Conferência de contracheque",
+        "print-tradutor": "Carta traduzida para português claro"
       };
       function atualizarCabecalhoImpressao() {
         const escopo = Object.keys(ESCOPOS_IMPRESSAO).find(c => document.body.classList.contains(c));
@@ -3747,6 +3799,18 @@ Plano de saúde 95,50</textarea>
 
       let ultimaTraducaoTexto = "";
 
+      /* Botão de imprimir só libera com tradução pronta na tela: sem
+         tradução, fica desabilitado com a explicação visível embaixo,
+         para nunca sair folha vazia. Se a pessoa mexer no texto depois
+         de traduzir, trava de novo até traduzir outra vez. */
+      function atualizarBotaoImprimirTraducao() {
+        const pronto = !!ultimaTraducaoTexto;
+        $("btnPrintTradutor").disabled = !pronto;
+        $("tradPrintHint").textContent = pronto
+          ? "A folha sai só com a tradução e o glossário, para levar no banco ou no advogado — junto com a carta original."
+          : "Traduza a carta primeiro para imprimir — a folha sai só com a tradução e o glossário, para levar no banco ou no advogado.";
+      }
+
       function traduzirCarta() {
         const original = $("cartaInput").value.trim();
         if (!original) {
@@ -3754,6 +3818,7 @@ Plano de saúde 95,50</textarea>
           $("tradCount").textContent = "0 termos traduzidos";
           $("tradGlossarioWrap").classList.add("hidden");
           ultimaTraducaoTexto = "";
+          atualizarBotaoImprimirTraducao();
           return;
         }
 
@@ -3804,6 +3869,7 @@ Plano de saúde 95,50</textarea>
         html += escHtml(original.slice(ultimoIndice));
 
         ultimaTraducaoTexto = textoLimpo;
+        atualizarBotaoImprimirTraducao();
         $("tradOutput").innerHTML = html;
         $("tradCount").textContent = encontrados.size + (encontrados.size === 1 ? " termo traduzido" : " termos traduzidos");
 
@@ -3828,6 +3894,18 @@ Plano de saúde 95,50</textarea>
       $("btnCopyTrad").addEventListener("click", async () => {
         if (!ultimaTraducaoTexto) { showToast("Traduza um texto primeiro."); return; }
         if (await copiarTexto(ultimaTraducaoTexto)) showToast("Tradução copiada!");
+      });
+      $("btnPrintTradutor").addEventListener("click", () => {
+        if (!ultimaTraducaoTexto) { showToast("Traduza a carta primeiro para imprimir."); return; }
+        imprimirComEscopo("print-tradutor");
+      });
+      /* Mexeu no texto depois de traduzir: a tradução na tela ficou
+         velha, então o imprimir trava até traduzir de novo. */
+      $("cartaInput").addEventListener("input", () => {
+        if (ultimaTraducaoTexto) {
+          ultimaTraducaoTexto = "";
+          atualizarBotaoImprimirTraducao();
+        }
       });
 
       $("btnCartaPdf").addEventListener("click", () => $("cartaPdfInput").click());
