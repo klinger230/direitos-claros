@@ -534,6 +534,7 @@
 
     .field input[type="number"],
     .field input[type="text"],
+    .field input[type="date"],
     .field select,
     .field textarea {
       width: 100%;
@@ -555,6 +556,26 @@
     }
 
     .field textarea { resize: vertical; line-height: 1.55; }
+    /* Calculadora de dias (abaixo da rescisão) */
+    .dias-card { margin-top: 22px; }
+    .dias-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .dias-actions .btn { min-height: 48px; flex: 1 1 140px; }
+    .dias-msg { margin-top: 14px; font-size: 13.5px; color: var(--text-secondary); }
+    .dias-result { margin-top: 20px; }
+    .dias-result h3 { font-size: 16px; font-weight: 800; margin-bottom: 10px; }
+    .dias-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .dias-data-box { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 13px; background: var(--bg-subtle); display: flex; justify-content: space-between; gap: 10px; font-size: 13px; min-width: 0; }
+    .dias-data-box strong { white-space: nowrap; }
+    .dias-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .dias-table td { border: 1px solid var(--border); padding: 11px 13px; }
+    .dias-table td:last-child { text-align: right; font-weight: 800; white-space: nowrap; width: 34%; }
+    .dias-table tr.dias-uteis td { background: var(--primary-soft); }
+    .dias-nota { margin-top: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    @media (max-width: 680px) {
+      .dias-datas { grid-template-columns: minmax(0, 1fr); }
+      .dias-table td { padding: 10px; overflow-wrap: anywhere; }
+    }
+
 
     .toggle-list {
       display: flex;
@@ -1264,6 +1285,7 @@
       .field { min-width: 0; }
       .field input[type="number"],
       .field input[type="text"],
+      .field input[type="date"],
       .field select,
       .field textarea {
         min-width: 0;
@@ -1538,6 +1560,52 @@
           <div class="action-row">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRescisao">Copiar resumo</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnPrintRescisao">Imprimir demonstrativo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card dias-card" id="calculadora-dias">
+        <h2 class="section-h2">Calculadora de dias</h2>
+        <p class="section-desc">Quer saber quantos dias vão de uma data até outra? Escolha a data inicial e a data final e toque em Calcular: mostramos os dias corridos, as semanas, os meses e anos completos e também os <strong>dias úteis</strong> (segunda a sexta-feira). Tudo calculado aqui no seu aparelho, sem enviar nada.</p>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="diasInicio">Data inicial</label>
+            <input id="diasInicio" type="date">
+          </div>
+          <div class="field">
+            <label for="diasFim">Data final</label>
+            <input id="diasFim" type="date">
+          </div>
+        </div>
+
+        <div class="dias-actions">
+          <button type="button" class="btn btn-primary" id="btnCalcDias">Calcular</button>
+          <button type="button" class="btn btn-secondary" id="btnLimparDias">Limpar</button>
+        </div>
+
+        <p class="dias-msg" id="diasMsg" role="status"></p>
+
+        <div class="dias-result" id="diasResultado" hidden>
+          <h3>Meu cálculo</h3>
+          <div class="dias-datas">
+            <div class="dias-data-box"><span>Data inicial</span><strong id="diasIniTxt">—</strong></div>
+            <div class="dias-data-box"><span>Data final</span><strong id="diasFimTxt">—</strong></div>
+          </div>
+          <h3>Resultado</h3>
+          <table class="dias-table">
+            <tbody>
+              <tr><td>Quantidade de dias</td><td id="diasQtd">—</td></tr>
+              <tr><td>Dia da semana (data final)</td><td id="diasSemana">—</td></tr>
+              <tr><td>Quantidade de semanas</td><td id="diasSemanas">—</td></tr>
+              <tr><td>Quantidade de meses</td><td id="diasMeses">—</td></tr>
+              <tr><td>Quantidade de anos</td><td id="diasAnos">—</td></tr>
+              <tr class="dias-uteis"><td>Quantidade de dias úteis (segunda a sexta)</td><td id="diasUteis">—</td></tr>
+            </tbody>
+          </table>
+          <p class="dias-nota" id="diasNota"></p>
+          <div class="action-row" style="margin-top:14px">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyDias">Copiar resultado</button>
           </div>
         </div>
       </div>
@@ -2160,6 +2228,105 @@ Plano de saúde 95,50</textarea>
         if (await copiarTexto(ultimoResumoRescisao)) showToast("Resumo da rescisão copiado!");
       });
       $("btnPrintRescisao").addEventListener("click", () => window.print());
+
+      /* ======================================================================
+         CALCULADORA DE DIAS (abaixo da rescisão, mesma aba)
+         Convenção: quantidade de dias = diferença entre as datas.
+         Dias úteis = dias de segunda a sexta depois da data inicial
+         até a data final, inclusive. Feriados NÃO entram na conta.
+         ====================================================================== */
+      let ultimoResultadoDias = "";
+      function parseDataISO(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+        if (!m) return null;
+        const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+        return d;
+      }
+      function fmtDataBR(d) {
+        return String(d.getUTCDate()).padStart(2, "0") + "/" +
+               String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + d.getUTCFullYear();
+      }
+      function mesesCompletos(ini, fim) {
+        let meses = (fim.getUTCFullYear() - ini.getUTCFullYear()) * 12 +
+                    (fim.getUTCMonth() - ini.getUTCMonth());
+        if (fim.getUTCDate() < ini.getUTCDate()) meses--;
+        return Math.max(0, meses);
+      }
+      function diasUteisEntre(ini, fim) {
+        let uteis = 0;
+        const d = new Date(ini.getTime());
+        while (d < fim) {
+          d.setUTCDate(d.getUTCDate() + 1);
+          const dow = d.getUTCDay();
+          if (dow >= 1 && dow <= 5) uteis++;
+        }
+        return uteis;
+      }
+      function calcularDias() {
+        const ini = parseDataISO($("diasInicio").value);
+        const fim = parseDataISO($("diasFim").value);
+        const msg = $("diasMsg");
+        if (!ini || !fim) {
+          $("diasResultado").hidden = true;
+          msg.textContent = "Escolha a data inicial e a data final para calcular.";
+          return;
+        }
+        let a = ini, b = fim, invertido = false;
+        if (b < a) { const t = a; a = b; b = t; invertido = true; }
+        const dias = Math.round((b - a) / 86400000);
+        const semanas = Math.floor(dias / 7);
+        const meses = mesesCompletos(a, b);
+        const anos = Math.floor(meses / 12);
+        const uteis = diasUteisEntre(a, b);
+        const semana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira",
+                        "Quinta-feira", "Sexta-feira", "Sábado"][b.getUTCDay()];
+
+        $("diasIniTxt").textContent = fmtDataBR(a);
+        $("diasFimTxt").textContent = fmtDataBR(b);
+        $("diasQtd").textContent = dias;
+        $("diasSemana").textContent = semana;
+        $("diasSemanas").textContent = semanas;
+        $("diasMeses").textContent = meses;
+        $("diasAnos").textContent = anos;
+        $("diasUteis").textContent = uteis;
+        $("diasNota").textContent =
+          "Como contamos: a quantidade de dias é a diferença entre as duas datas " +
+          "(de " + fmtDataBR(a) + " até " + fmtDataBR(b) + "). Semanas, meses e anos são os " +
+          "completos dentro desse período. Dias úteis são só os dias de segunda a sexta-feira " +
+          "depois da data inicial até a data final, inclusive — sábado e domingo ficam fora, " +
+          "mas feriados NÃO são descontados, então não é a mesma conta de dia útil de banco.";
+        msg.textContent = invertido
+          ? "A data final estava antes da inicial, então invertemos as duas para calcular."
+          : "";
+        $("diasResultado").hidden = false;
+        ultimoResultadoDias =
+          "Direitos Claros — Calculadora de dias\n" +
+          "De " + fmtDataBR(a) + " até " + fmtDataBR(b) + "\n" +
+          "- Quantidade de dias: " + dias + "\n" +
+          "- Dia da semana (data final): " + semana + "\n" +
+          "- Quantidade de semanas: " + semanas + "\n" +
+          "- Quantidade de meses: " + meses + "\n" +
+          "- Quantidade de anos: " + anos + "\n" +
+          "- Dias úteis (segunda a sexta, sem feriados): " + uteis;
+      }
+      $("btnCalcDias").addEventListener("click", calcularDias);
+      ["diasInicio", "diasFim"].forEach(id => $(id).addEventListener("change", () => {
+        if ($("diasInicio").value && $("diasFim").value) calcularDias();
+      }));
+      $("btnLimparDias").addEventListener("click", () => {
+        $("diasInicio").value = "";
+        $("diasFim").value = "";
+        $("diasMsg").textContent = "";
+        $("diasResultado").hidden = true;
+        ultimoResultadoDias = "";
+      });
+      $("btnCopyDias").addEventListener("click", async () => {
+        if (ultimoResultadoDias && await copiarTexto(ultimoResultadoDias)) {
+          showToast("Resultado copiado!");
+        }
+      });
+
 
       /* ======================================================================
          ABA 2: CONTRACHEQUE (PDF & DESCONTOS)
