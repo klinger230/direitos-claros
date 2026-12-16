@@ -946,6 +946,8 @@
     .cmp-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
     .cmp-actions .btn { flex:1 1 220px; min-height:52px; }
     .cmp-share-status { font-size:13.5px; color:var(--text-muted); margin-top:8px; min-height:1.2em; }
+    .cmp-text-links { font-size:13px; color:var(--text-muted); margin-top:2px; }
+    .cmp-text-links button { background:none; border:0; padding:4px 2px; font:inherit; color:var(--primary-hover,#047857); text-decoration:underline; cursor:pointer; }
     #cmpPlanoPrint { display:none; }
 
     /* ==========================================================================
@@ -2054,11 +2056,12 @@ Plano de saúde 95,50</textarea>
         <div id="cmpOut" class="tools-grid"></div>
         <p class="section-desc" id="cmpVerdict" style="margin-top:12px"></p>
         <div class="cmp-actions">
-          <button type="button" class="btn btn-primary" id="btnCmpWhats">Compartilhar no WhatsApp</button>
-          <button type="button" class="btn btn-secondary" id="btnCmpCopy">Copiar resultado</button>
+          <button type="button" class="btn btn-primary" id="btnCmpWhats">Compartilhar imagem no WhatsApp</button>
+          <button type="button" class="btn btn-secondary" id="btnCmpCopy">Copiar imagem</button>
           <button type="button" class="btn btn-secondary" id="btnCmpPrint">Imprimir plano de regularização</button>
         </div>
         <p class="cmp-share-status" id="cmpShareStatus" role="status"></p>
+        <p class="cmp-text-links">Prefiro texto: <button type="button" id="btnCmpWhatsTexto">WhatsApp em texto</button> · <button type="button" id="btnCmpCopyTexto">copiar texto</button></p>
         <div id="cmpPlanoPrint" aria-hidden="true"></div>
         <div style="margin-top:18px;line-height:1.7">
           <h3>Explicando tudo, sem juridiquês</h3>
@@ -2158,6 +2161,7 @@ Plano de saúde 95,50</textarea>
         ["Pedreiro","4399-1/03",6000,"Pedreiro"],
         ["Manicure/pedicure","9602-5/01",2500,"Manicure / pedicure"]
       ];
+      let cmpExemploAtual=null;
       const cmpExBox=document.getElementById("cmpExamples");
       CMP_EXEMPLOS.forEach(function(ex){
         const b=document.createElement("button");b.type="button";b.className="cmp-example-btn";
@@ -2166,13 +2170,14 @@ Plano de saúde 95,50</textarea>
           document.getElementById("cmpFat").value=ex[2];
           document.getElementById("cmpMei").value="sim";
           document.getElementById("cmpRed").value="0";
-          occInput.value=ex[0];occDrop.style.display="none";
+          occInput.value=ex[0];occDrop.style.display="none";cmpExemploAtual=ex[3];
           document.getElementById("cmpOccOut").innerHTML="✅ Exemplo: "+ex[0]+" está na lista oficial do MEI — CNAE "+ex[1]+". Faturamento de exemplo, mude para o seu valor real.";
           calc();
           document.getElementById("cmpOut").scrollIntoView({behavior:"smooth",block:"nearest"});
         });
         cmpExBox.appendChild(b);
       });
+      ["cmpFat","cmpOcc"].forEach(function(id){document.getElementById(id).addEventListener("input",function(){cmpExemploAtual=null;});});
       /* Texto do resultado para compartilhar/copiar/imprimir */
       function cmpTextoResultado(){
         if(!ultimoCmp)calc();
@@ -2183,13 +2188,167 @@ Plano de saúde 95,50</textarea>
           linhas.join("\n")+"\n"+u.verdict+"\n"+
           "Estimativa educativa, não substitui contador. Compare o seu caso grátis: https://direitosclaros.com.br/cpf-ou-cnpj-2027/";
       }
+      /* Imagem do resultado (cartão 1080x1350 gerado no aparelho, sem servidor):
+         compartilhar/copiar viram imagem, não um monte de texto. */
+      function cmpDiasPara2027(){
+        const hoje=new Date();const inicioHoje=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
+        return Math.round((new Date(2027,0,1)-inicioHoje)/86400000);
+      }
+      function cmpDesenharImagem(){
+        if(!ultimoCmp)calc();
+        const u=ultimoCmp;const occ=occInput.value.trim();
+        const W=1080,H=1350;
+        const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+        const ctx=cv.getContext("2d");
+        const FONTE="'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif";
+        function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+        function fonteQueCabe(texto,peso,tamanho,maxW){
+          let t=tamanho;
+          ctx.font=peso+" "+t+"px "+FONTE;
+          while(t>20&&ctx.measureText(texto).width>maxW){t-=2;ctx.font=peso+" "+t+"px "+FONTE;}
+          return t;
+        }
+        function quebra(texto,x,y,maxW,alturaLinha,maxLinhas){
+          const palavras=String(texto).split(/\s+/);let linha="",linhas=[];
+          for(const p of palavras){
+            const teste=linha?linha+" "+p:p;
+            if(ctx.measureText(teste).width>maxW&&linha){linhas.push(linha);linha=p;}
+            else linha=teste;
+          }
+          if(linha)linhas.push(linha);
+          linhas=linhas.slice(0,maxLinhas||99);
+          linhas.forEach(function(l,i){ctx.fillText(l,x,y+i*alturaLinha);});
+          return y+linhas.length*alturaLinha;
+        }
+        /* Fundo verde do site + cartão branco */
+        const grad=ctx.createLinearGradient(0,0,W,H);
+        grad.addColorStop(0,"#064E3B");grad.addColorStop(1,"#059669");
+        ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+        ctx.fillStyle="#FFFFFF";rr(48,48,W-96,H-96,44);ctx.fill();
+        const X=112,LARG=W-224;
+        let y=132;
+        ctx.textAlign="left";ctx.textBaseline="alphabetic";
+        ctx.fillStyle="#047857";ctx.font="800 34px "+FONTE;
+        ctx.fillText("DIREITOS CLAROS",X,y);
+        y+=70;
+        ctx.fillStyle="#0F172A";fonteQueCabe("CPF ou CNPJ em 2027?","800",76,LARG);
+        ctx.fillText("CPF ou CNPJ em 2027?",X,y);y+=86;
+        y+=10;
+        /* Contagem regressiva */
+        const dias=cmpDiasPara2027();
+        const textoDias=dias>1?("Faltam "+dias+" dias para a nova regra"):dias===1?"Falta 1 dia para a nova regra":"A nova regra já está valendo";
+        ctx.font="700 34px "+FONTE;
+        const largPill=Math.min(LARG,ctx.measureText(textoDias).width+56);
+        ctx.fillStyle="#ECFDF5";rr(X,y-40,largPill,58,29);ctx.fill();
+        ctx.strokeStyle="#A7F3D0";ctx.lineWidth=2;rr(X,y-40,largPill,58,29);ctx.stroke();
+        ctx.fillStyle="#065F46";ctx.fillText(textoDias,X+28,y);
+        y+=56;
+        ctx.fillStyle="#334155";ctx.font="600 38px "+FONTE;
+        const rotulo=cmpExemploAtual?("Exemplo: "+cmpExemploAtual+" · fatura "+fmt(u.fat)+"/mês")
+          :("Faturamento: "+fmt(u.fat)+"/mês"+(occ?" · "+occ:""));
+        y=quebra(rotulo,X,y,LARG,46,2);
+        y+=20;
+        /* Comparativo dos 4 caminhos */
+        const vals=u.cards.map(function(c){return c[1];}).filter(function(v){return v!==null;});
+        const maxC=Math.max.apply(null,vals);
+        u.cards.forEach(function(c){
+          const menor=c[1]!==null&&c[1]===u.min;
+          const maior=c[1]!==null&&c[1]===maxC&&vals.length>1;
+          ctx.fillStyle=menor?"#ECFDF5":"#F8FAFC";
+          rr(X,y,LARG,102,24);ctx.fill();
+          ctx.strokeStyle=menor?"#059669":"#E2E8F0";ctx.lineWidth=menor?4:2;
+          rr(X,y,LARG,102,24);ctx.stroke();
+          ctx.fillStyle="#0F172A";ctx.font="700 40px "+FONTE;ctx.textAlign="left";
+          ctx.fillText(c[0],X+32,y+46);
+          if(menor||maior){
+            ctx.font="800 26px "+FONTE;
+            ctx.fillStyle=menor?"#047857":"#B91C1C";
+            ctx.fillText(menor?"MENOR CUSTO":"MAIOR CUSTO",X+32,y+82);
+          }
+          ctx.font="700 40px "+FONTE;
+          const largNome=ctx.measureText(c[0]).width;
+          ctx.textAlign="right";
+          ctx.fillStyle=c[1]===null?"#64748B":menor?"#047857":"#0F172A";
+          const textoValor=c[1]===null?"Não se aplica":fmt(c[1])+"/mês";
+          fonteQueCabe(textoValor,"800",c[1]===null?36:46,LARG-96-largNome);
+          ctx.fillText(textoValor,X+LARG-32,y+66);
+          ctx.textAlign="left";
+          y+=118;
+        });
+        y+=8;
+        /* Economia do veredito */
+        const tecnico=u.cards[2][1];
+        const economia=(tecnico!==null&&u.min<tecnico)?tecnico-u.min:0;
+        ctx.fillStyle="#064E3B";rr(X,y,LARG,142,28);ctx.fill();
+        ctx.fillStyle="#A7F3D0";ctx.font="700 32px "+FONTE;
+        ctx.fillText("ECONOMIA ESTIMADA",X+36,y+48);
+        ctx.fillStyle="#FFFFFF";
+        const textoEconomia=economia>0?(fmt(economia)+" a menos/mês"):"Compare os caminhos";
+        fonteQueCabe(textoEconomia,"800",56,LARG-72);
+        ctx.fillText(textoEconomia,X+36,y+112);
+        y+=164;
+        ctx.fillStyle="#475569";ctx.font="500 29px "+FONTE;
+        y=quebra("Estimativa educativa. Não substitui contador: confira o seu caso antes de decidir.",X,y,LARG,37,2);
+        y+=20;
+        ctx.fillStyle="#047857";fonteQueCabe("direitosclaros.com.br/cpf-ou-cnpj-2027","800",36,LARG);
+        ctx.fillText("direitosclaros.com.br/cpf-ou-cnpj-2027",X,y);
+        return cv;
+      }
+      function cmpImagemBlob(){
+        return new Promise(function(resolve,reject){
+          try{
+            const cv=cmpDesenharImagem();
+            if(cv.toBlob)cv.toBlob(function(b){b?resolve(b):reject(new Error("sem blob"));},"image/png");
+            else reject(new Error("canvas sem toBlob"));
+          }catch(e){reject(e);}
+        });
+      }
+      function cmpBaixarImagem(blob){
+        const url=URL.createObjectURL(blob);
+        const a=document.createElement("a");
+        a.href=url;a.download="direitos-claros-cpf-ou-cnpj-2027.png";
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(url);},4000);
+      }
       document.getElementById("btnCmpWhats").addEventListener("click",function(){
-        window.open("https://wa.me/?text="+encodeURIComponent(cmpTextoResultado()),"_blank","noopener");
+        const st=document.getElementById("cmpShareStatus");
+        st.textContent="Gerando a imagem do resultado…";
+        cmpImagemBlob().then(function(blob){
+          const arquivo=new File([blob],"direitos-claros-cpf-ou-cnpj-2027.png",{type:"image/png"});
+          const dados={files:[arquivo],title:"CPF ou CNPJ em 2027?",text:"Ó, olha isso: comparei CPF e CNPJ para 2027 no Direitos Claros. Faz o seu também: https://direitosclaros.com.br/cpf-ou-cnpj-2027/"};
+          if(navigator.canShare&&navigator.canShare(dados)&&navigator.share){
+            return navigator.share(dados).then(function(){st.textContent="Imagem compartilhada. Quem receber pode fazer a comparação do caso dela no endereço da imagem.";});
+          }
+          cmpBaixarImagem(blob);
+          st.textContent="Baixei a imagem do resultado. Anexe ela na conversa do WhatsApp para mandar para quem precisa.";
+        }).catch(function(e){
+          if(e&&e.name==="AbortError"){st.textContent="Compartilhamento cancelado. A imagem não saiu daqui.";return;}
+          st.textContent="Não consegui gerar a imagem neste aparelho. Tente de novo ou use a opção em texto abaixo.";
+        });
       });
       document.getElementById("btnCmpCopy").addEventListener("click",function(){
+        const st=document.getElementById("cmpShareStatus");
+        st.textContent="Gerando a imagem do resultado…";
+        cmpImagemBlob().then(function(blob){
+          if(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem){
+            return navigator.clipboard.write([new ClipboardItem({"image/png":blob})]).then(function(){
+              st.textContent="Imagem copiada. Cole no WhatsApp ou onde quiser compartilhar.";
+            });
+          }
+          cmpBaixarImagem(blob);
+          st.textContent="Este aparelho não copia imagem direto, então baixei o arquivo. Anexe ele onde quiser compartilhar.";
+        }).catch(function(){
+          st.textContent="Não consegui copiar a imagem neste aparelho. Use o botão de compartilhar ou a opção em texto abaixo.";
+        });
+      });
+      /* Opção discreta em texto, para quem preferir */
+      document.getElementById("btnCmpWhatsTexto").addEventListener("click",function(){
+        window.open("https://wa.me/?text="+encodeURIComponent(cmpTextoResultado()),"_blank","noopener");
+      });
+      document.getElementById("btnCmpCopyTexto").addEventListener("click",function(){
         const st=document.getElementById("cmpShareStatus");const txt=cmpTextoResultado();
-        function ok(){st.textContent="Resultado copiado. Cole onde quiser compartilhar.";}
-        function falha(){st.textContent="Não consegui copiar automaticamente neste aparelho. Use o botão do WhatsApp ou selecione o texto da comparação.";}
+        function ok(){st.textContent="Texto copiado. Cole onde quiser compartilhar.";}
+        function falha(){st.textContent="Não consegui copiar automaticamente neste aparelho. Use o botão de imagem ou o WhatsApp em texto.";}
         if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(falha);}
         else{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")?ok():falha();}catch(e){falha();}ta.remove();}
       });
