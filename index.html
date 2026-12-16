@@ -1434,6 +1434,12 @@
         break-inside: avoid;
       }
       .dias-card { break-inside: auto; }
+      /* Escopo escolhido pelos botões de imprimir da aba Rescisão & Férias:
+         demonstrativo sozinho, calculadora de dias sozinha ou os dois.
+         Sem classe de escopo (Ctrl+P), imprime a ferramenta ativa inteira. */
+      body.print-demonstrativo #calculadora-dias { display: none !important; }
+      body.print-dias #demonstrativo-card { display: none !important; }
+      body.print-dias .dias-card { margin-top: 0 !important; }
       /* Duas colunas viram uma no papel: grade fragmentada gera página em branco */
       .two-col { display: block !important; }
       .two-col > * + * { margin-top: 18px; }
@@ -1593,7 +1599,7 @@
          ABA 1: RESCISÃO & FÉRIAS
          ====================================================================== -->
     <section id="panel-rescisao" class="tab-panel active" role="tabpanel">
-      <div class="panel-card two-col">
+      <div class="panel-card two-col" id="demonstrativo-card">
         <div>
           <h2 class="section-h2">Calculadora de rescisão e férias</h2>
           <p class="section-desc">Preencha os dados básicos para ver a estimativa detalhada em tempo real.</p>
@@ -1659,7 +1665,8 @@
 
           <div class="action-row">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRescisao">Copiar resumo</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnPrintRescisao">Imprimir demonstrativo</button>
+            <button type="button" class="btn btn-secondary" id="btnPrintRescisao">Imprimir demonstrativo</button>
+            <button type="button" class="btn btn-secondary" id="btnPrintAmbos">Imprimir demonstrativo e calculadora de dias</button>
           </div>
         </div>
       </div>
@@ -1682,6 +1689,7 @@
         <div class="dias-actions">
           <button type="button" class="btn btn-primary" id="btnCalcDias">Calcular</button>
           <button type="button" class="btn btn-secondary" id="btnLimparDias">Limpar</button>
+          <button type="button" class="btn btn-secondary" id="btnPrintDias">Imprimir calculadora de dias</button>
         </div>
 
         <label class="toggle-row dias-toggle" for="diasFacultativos">
@@ -2197,14 +2205,35 @@ Plano de saúde 95,50</textarea>
         setTimeout(() => rip.remove(), 520);
       });
 
-      /* Cabeçalho do papel: ferramenta ativa + data, atualizado a cada impressão */
+      /* Cabeçalho do papel: ferramenta ativa + data, atualizado a cada impressão.
+         Com escopo escolhido (botões da aba Rescisão & Férias), o nome do
+         cabeçalho acompanha o escopo: demonstrativo, dias ou os dois. */
+      const ESCOPOS_IMPRESSAO = {
+        "print-demonstrativo": "Demonstrativo de rescisão e férias",
+        "print-dias": "Calculadora de dias",
+        "print-ambos": "Demonstrativo e calculadora de dias"
+      };
       function atualizarCabecalhoImpressao() {
+        const escopo = Object.keys(ESCOPOS_IMPRESSAO).find(c => document.body.classList.contains(c));
         const btn = document.querySelector(".tab-btn.active");
-        const ferramenta = btn ? btn.textContent.trim().replace(/\s+/g, " ") : "";
+        const ferramenta = escopo ? ESCOPOS_IMPRESSAO[escopo]
+          : (btn ? btn.textContent.trim().replace(/\s+/g, " ") : "");
         const elTool = $("printTool"), elDate = $("printDate");
         if (elTool && ferramenta) elTool.textContent = ferramenta;
         if (elDate) elDate.textContent = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
       }
+      function imprimirComEscopo(escopo) {
+        document.body.classList.remove(...Object.keys(ESCOPOS_IMPRESSAO));
+        if (escopo) document.body.classList.add(escopo);
+        atualizarCabecalhoImpressao();
+        window.print();
+      }
+      /* Depois de imprimir, limpa o escopo: o próximo Ctrl+P volta a
+         imprimir a ferramenta ativa inteira, como sempre. */
+      window.addEventListener("afterprint", () => {
+        document.body.classList.remove(...Object.keys(ESCOPOS_IMPRESSAO));
+        atualizarCabecalhoImpressao();
+      });
       window.addEventListener("beforeprint", atualizarCabecalhoImpressao);
       atualizarCabecalhoImpressao();
 
@@ -2355,7 +2384,9 @@ Plano de saúde 95,50</textarea>
       $("btnCopyRescisao").addEventListener("click", async () => {
         if (await copiarTexto(ultimoResumoRescisao)) showToast("Resumo da rescisão copiado!");
       });
-      $("btnPrintRescisao").addEventListener("click", () => window.print());
+      $("btnPrintRescisao").addEventListener("click", () => imprimirComEscopo("print-demonstrativo"));
+      $("btnPrintAmbos").addEventListener("click", () => imprimirComEscopo("print-ambos"));
+      $("btnPrintDias").addEventListener("click", () => imprimirComEscopo("print-dias"));
 
       /* ======================================================================
          CALCULADORA DE DIAS (abaixo da rescisão, mesma aba)
