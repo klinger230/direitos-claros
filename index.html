@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Direitos Claros — Seu dinheiro, em português claro</title>
+  <meta name="description" content="Calculadora de rescisão e férias, conferidor de contracheque em PDF, tradutor de cartas de banco e governo e 16 ferramentas trabalhistas grátis, 100% no seu aparelho.">
+
+  <!-- Google Fonts: Plus Jakarta Sans, Newsreader e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- PDF.js 3.11.174 via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — CIVIC FINTECH / MODERN LEGALTECH
+       ========================================================================== */
+    :root,
+    html[data-theme="light"] {
+      --bg: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --surface: #FFFFFF;
+      --surface-hover: #F8FAFC;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      --primary: #059669;
+      --primary-hover: #047857;
+      --primary-soft: #ECFDF5;
+      --primary-border: #A7F3D0;
+
+      --teal: #0F766E;
+      --teal-soft: #F0FDFA;
+      --teal-border: #99F6E4;
+
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+
+      --header-bg: rgba(248, 250, 252, 0.86);
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 16px 36px -10px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+      --ring: 0 0 0 3px rgba(5, 150, 105, 0.22);
+
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-serif: 'Newsreader', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --r-sm: 8px;
+      --r-md: 12px;
+      --r-lg: 16px;
+      --r-xl: 22px;
+      --r-pill: 999px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090D12;
+      --bg-subtle: #0F151E;
+      --surface: #111827;
+      --surface-hover: #182132;
+      --border: #1F2937;
+      --border-strong: #334155;
+
+      --text: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --primary: #10B981;
+      --primary-hover: #059669;
+      --primary-soft: rgba(16, 185, 129, 0.14);
+      --primary-border: rgba(16, 185, 129, 0.3);
+
+      --teal: #14B8A6;
+      --teal-soft: rgba(20, 184, 166, 0.14);
+      --teal-border: rgba(20, 184, 166, 0.3);
+
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.32);
+
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.32);
+
+      --header-bg: rgba(9, 13, 18, 0.86);
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.38);
+      --shadow-md: 0 18px 44px -10px rgba(0, 0, 0, 0.6);
+      --ring: 0 0 0 3px rgba(16, 185, 129, 0.32);
+    }
+
+    /* ==========================================================================
+       RESET & BASE
+       ========================================================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    button, input, select, textarea, a { font-family: inherit; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible,
+    select:focus-visible, textarea:focus-visible, .dropzone:focus-visible {
+      outline: none;
+      box-shadow: var(--ring);
+    }
+
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Barra de progresso de rolagem */
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--teal));
+      z-index: 150;
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+
+    /* Ambient Glow sutil */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.14;
+      will-change: transform;
+      animation: orbFloat 20s ease-in-out infinite alternate;
+    }
+
+    html[data-theme="dark"] .ambient-orb { opacity: 0.12; }
+
+    .orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -180px;
+      left: 6%;
+      background: radial-gradient(circle, #059669, transparent 70%);
+    }
+
+    .orb-2 {
+      width: 460px;
+      height: 460px;
+      top: -110px;
+      right: 4%;
+      background: radial-gradient(circle, #0F766E, transparent 70%);
+      animation-delay: -8s;
+      animation-duration: 24s;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(28px, 20px, 0) scale(1.05); }
+      100% { transform: translate3d(-20px, 34px, 0) scale(0.96); }
+    }
+
+    /* ==========================================================================
+       HEADER FIXO (STICKY GLASSMORPHISM)
+       ========================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      height: 68px;
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .brand:hover .brand-mark { transform: rotate(-5deg) scale(1.06); }
+
+    .brand-name {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .brand-name span { color: var(--primary); }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: var(--r-pill);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-hover);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    html[data-theme="dark"] .privacy-pill { color: var(--primary); }
+
+    .privacy-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: dotPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0); }
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    /* ==========================================================================
+       BOTÕES COM RIPPLE
+       ========================================================================== */
+    .btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: var(--r-md);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.975); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px -4px rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--primary);
+    }
+
+    .btn-sm { height: 36px; padding: 0 13px; font-size: 13px; border-radius: var(--r-sm); }
+
+    .btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0);
+      animation: rippleOut 0.5s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleOut { to { transform: scale(2.8); opacity: 0; } }
+
+    /* ==========================================================================
+       HERO INSTITUCIONAL
+       ========================================================================== */
+    .hero {
+      padding: 40px 0 28px;
+      text-align: center;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 50px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 em {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .hero-sub {
+      font-size: clamp(15px, 1.7vw, 17px);
+      color: var(--text-secondary);
+      max-width: 650px;
+      margin: 0 auto 22px;
+    }
+
+    .trust-seals {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .trust-seals span { display: inline-flex; align-items: center; gap: 6px; }
+    .trust-seals svg { color: var(--primary); flex-shrink: 0; }
+
+    /* ==========================================================================
+       BARRA DE 5 ABAS COM PÍLULA DESLIZANTE
+       ========================================================================== */
+    .tabs-shell {
+      margin: 8px 0 24px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .tabs-track {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: var(--r-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+
+    .tabs-track::-webkit-scrollbar { display: none; }
+
+    .tab-slider {
+      position: absolute;
+      top: 5px;
+      left: 0;
+      height: calc(100% - 10px);
+      border-radius: var(--r-md);
+      background: var(--primary);
+      box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.4);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--r-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: #FFFFFF; }
+
+    /* Transição animada entre painéis de aba */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .tab-panel.slide-right { animation: slideFromRight 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tab-panel.slide-left { animation: slideFromLeft 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    @keyframes slideFromRight {
+      from { opacity: 0; transform: translate3d(28px, 0, 0); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes slideFromLeft {
+      from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ==========================================================================
+       CARDS, FORMULÁRIOS E TABELAS
+       ========================================================================== */
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 26px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .section-h2 {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .section-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field input[type="number"],
+    .field input[type="text"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 500;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .field textarea { resize: vertical; line-height: 1.55; }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* KPI Destaque da Rescisão */
+    .kpi-hero {
+      background: linear-gradient(135deg, var(--primary-soft), var(--teal-soft));
+      border: 1px solid var(--primary-border);
+      border-radius: var(--r-lg);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-hero-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+    }
+
+    .kpi-hero-val {
+      font-family: var(--font-mono);
+      font-size: clamp(28px, 3.6vw, 38px);
+      font-weight: 700;
+      color: var(--text);
+      margin: 4px 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .comp-bar {
+      height: 10px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+      margin-bottom: 10px;
+    }
+
+    .comp-seg-1 { background: var(--primary); height: 100%; transition: width 0.35s ease; }
+    .comp-seg-2 { background: var(--teal); height: 100%; transition: width 0.35s ease; }
+
+    .comp-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .comp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    /* Tabela de verbas */
+    .verba-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .verba-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: var(--r-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .verba-name { font-weight: 700; font-size: 14px; color: var(--text); }
+    .verba-note { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .verba-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .verba-val.muted { color: var(--text-muted); }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* ==========================================================================
+       ABA 2: CONTRACHEQUE (PDF & DESCONTOS)
+       ========================================================================== */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--r-lg);
+      background: var(--bg-subtle);
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: scale(1.006);
+    }
+
+    .drop-ic {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+    }
+
+    .kpi-box-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .kpi-box-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .kpi-box-val.ok { color: var(--primary); }
+    .kpi-box-val.warn { color: var(--amber); }
+
+    .alert-box {
+      padding: 12px 15px;
+      border-radius: var(--r-md);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--text);
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+
+    .alert-box strong { color: var(--amber); }
+
+    .data-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    .data-table th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .data-table tr:last-child td { border-bottom: 0; }
+    .data-table .num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--r-pill);
+      white-space: nowrap;
+    }
+
+    .badge.ok { background: var(--primary-soft); color: var(--primary-hover); border: 1px solid var(--primary-border); }
+    html[data-theme="dark"] .badge.ok { color: var(--primary); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+
+    /* ==========================================================================
+       ABA 3: TRADUTOR DE CARTAS
+       ========================================================================== */
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .example-chip {
+      padding: 7px 13px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .example-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .translated-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 18px;
+      font-size: 15px;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      min-height: 140px;
+    }
+
+    .term-mark {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-hover);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: help;
+    }
+
+    html[data-theme="dark"] .term-mark { color: var(--primary); }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .glossary-item {
+      padding: 10px 12px;
+      border-radius: var(--r-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .glossary-orig { color: var(--text-muted); text-decoration: line-through; display: block; }
+    .glossary-new { color: var(--primary); font-weight: 700; }
+
+    /* ==========================================================================
+       ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
+       ========================================================================== */
+    .params-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      padding: 18px;
+      border-radius: var(--r-lg);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+
+    .bento-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin: 20px 0 10px;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .bento-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bento-card-title { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .bento-card-val {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 6px 0 4px;
+    }
+    .bento-card-sub { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+
+    /* ==========================================================================
+       ABA 5: 16 FERRAMENTAS & GUIA INTERATIVO
+       ========================================================================== */
+    .tools-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .cat-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .cat-btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cat-btn:hover { border-color: var(--primary); color: var(--text); }
+    .cat-btn.active { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .tool-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tool-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tool-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tool-ic {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .tool-cat-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .tool-card h3 { font-size: 16px; font-weight: 800; color: var(--text); }
+    .tool-rule { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+
+    .tool-calc-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+
+    .tool-sal-input {
+      width: 120px;
+      padding: 8px 10px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .tool-result {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: var(--r-sm);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      color: var(--primary-hover);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    html[data-theme="dark"] .tool-result { color: var(--primary); }
+    .tool-result { white-space: pre-wrap; line-height: 1.55; }
+    .tool-card .field input, .tool-card .field select { width: 100%; }
+
+    /* ==========================================================================
+       FAQ ACORDEÃO & RODAPÉ
+       ========================================================================== */
+    .faq-section { margin: 54px 0 42px; }
+
+    .faq-list { margin-top: 18px; border-top: 1px solid var(--border); }
+    .faq-item { border-bottom: 1px solid var(--border); }
+
+    .faq-trigger {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      padding: 17px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .faq-trigger:hover { color: var(--primary); }
+
+    .faq-plus {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--primary);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .faq-item.open .faq-plus { transform: rotate(45deg); }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .faq-item.open .faq-panel { grid-template-rows: 1fr; opacity: 1; }
+    .faq-panel-inner { overflow: hidden; }
+    .faq-panel-inner p { padding: 0 4px 16px; font-size: 14px; color: var(--text-secondary); line-height: 1.65; }
+
+    .site-footer {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px 0 32px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .footer-disclaimer {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .footer-disclaimer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+    .footer-disclaimer a:hover { text-decoration: underline; }
+
+    .share-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .floating-home-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .floating-home-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Toasts */
+    .toast-container {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 160;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      position: relative;
+      overflow: hidden;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px 14px;
+      border-radius: var(--r-md);
+      background: var(--text);
+      color: var(--bg);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      max-width: 350px;
+      opacity: 0;
+      transform: translate3d(-18px, 0, 0);
+      transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast.show { opacity: 1; transform: none; }
+    .toast-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: var(--primary);
+      transform-origin: left;
+      animation: toastShrink 3.2s linear forwards;
+    }
+
+    @keyframes toastShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .two-col { grid-template-columns: 1fr; }
+      .params-bar { grid-template-columns: repeat(3, 1fr); }
+      .bento-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .privacy-pill, .btn-print-label { display: none; }
+      .panel-card { padding: 18px 15px; }
+      .form-grid, .params-bar, .bento-grid, .tools-grid, .kpi-grid-4 { grid-template-columns: 1fr; }
+      .tool-calc-row { flex-direction: column; align-items: stretch; }
+      .tool-sal-input { width: 100%; }
+      .toast-container { left: 14px; right: 14px; bottom: 68px; }
+      .toast { max-width: none; }
+    }
+
+    /* ==========================================================================
+       @media print — DEMONSTRATIVO LIMPO EM PAPEL BRANCO
+       ========================================================================== */
+    @media print {
+      body { background: #FFFFFF !important; color: #000000 !important; }
+      #scrollProgress, .ambient-bg, .site-header, .hero-badge, .trust-seals,
+      .tabs-shell, .action-row, .dropzone, .chips-row, .faq-section,
+      .site-footer, .floating-home-btn, .toast-container, button {
+        display: none !important;
+      }
+      .container { max-width: none !important; padding: 0 !important; }
+      .panel-card, .kpi-hero, .verba-row, .bento-card, .tool-card, .kpi-box {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        break-inside: avoid;
+      }
+      .kpi-hero-val, .verba-val, .bento-card-val, .kpi-box-val { color: #000000 !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="scrollProgress" aria-hidden="true"></div>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+  </div>
+
+  <!-- CABEÇALHO FIXO -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#topo" class="brand" id="topo">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="38" height="38" rx="11" fill="var(--primary-soft)"/>
+            <rect x="0.75" y="0.75" width="36.5" height="36.5" rx="10.25" stroke="var(--primary-border)" stroke-width="1.5"/>
+            <path d="M19 7.5L28.5 11.2V18.8C28.5 24.4 24.4 28.8 19 30.5C13.6 28.8 9.5 24.4 9.5 18.8V11.2L19 7.5Z" fill="var(--primary)" fill-opacity="0.14" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="round"/>
+            <line x1="19" y1="12.5" x2="19" y2="23.5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="13.5" y1="15.5" x2="24.5" y2="15.5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M13.5 15.5L11.8 19.5H15.2L13.5 15.5Z" fill="var(--primary)"/>
+            <path d="M24.5 15.5L22.8 19.5H26.2L24.5 15.5Z" fill="var(--primary)"/>
+            <line x1="16" y1="23.5" x2="22" y2="23.5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Direitos<span>Claros</span></span>
+      </a>
+
+      <div class="privacy-pill">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        <span>100% no aparelho · Sem envio</span>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btnTema" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg id="iconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="btnPrintTop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+          <span class="btn-print-label">Imprimir / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badge">GRÁTIS · SEM CADASTRO · NADA SAI DO APARELHO</div>
+      <h1>Seu dinheiro, em <em>português claro</em>.</h1>
+      <p class="hero-sub">
+        Simule sua rescisão e férias, confira descontos do contracheque em PDF, traduza cartas difíceis de banco ou governo e consulte 16 direitos trabalhistas — tudo direto no navegador.
+      </p>
+      <div class="trust-seals">
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          Privacidade total (0 KB enviados)
+        </span>
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          Cálculos instantâneos
+        </span>
+        <span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+          Leitura local de PDF
+        </span>
+      </div>
+    </section>
+
+    <!-- BARRA DE 5 ABAS COM PÍLULA DESLIZANTE -->
+    <div class="tabs-shell">
+      <div class="tabs-track" id="tabsTrack" role="tablist" aria-label="Ferramentas Direitos Claros">
+        <span class="tab-slider" id="tabSlider" aria-hidden="true"></span>
+
+        <button type="button" class="tab-btn active" data-tab="rescisao" role="tab" aria-selected="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="12" y2="14"></line></svg>
+          Rescisão &amp; Férias
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="contracheque" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          Contracheque (PDF)
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="tradutor" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6"></path><path d="M4 14l6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="M22 22l-5-10-5 10"></path><path d="M14 18h6"></path></svg>
+          Tradutor de Cartas
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="contas" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          Contas do Trabalhador
+        </button>
+
+        <button type="button" class="tab-btn" data-tab="ferramentas" role="tab" aria-selected="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+          16 Ferramentas &amp; Guia
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         ABA 1: RESCISÃO & FÉRIAS
+         ====================================================================== -->
+    <section id="panel-rescisao" class="tab-panel active" role="tabpanel">
+      <div class="panel-card two-col">
+        <div>
+          <h2 class="section-h2">Calculadora de rescisão e férias</h2>
+          <p class="section-desc">Preencha os dados básicos para ver a estimativa detalhada em tempo real.</p>
+
+          <div class="form-grid">
+            <div class="field full">
+              <label for="resSal">Salário mensal bruto (R$)</label>
+              <input id="resSal" type="number" min="0" step="50" value="2000">
+            </div>
+
+            <div class="field">
+              <label for="resMeses">Meses trabalhados</label>
+              <input id="resMeses" type="number" min="1" max="600" value="12">
+            </div>
+
+            <div class="field">
+              <label for="resDias">Dias no último mês</label>
+              <input id="resDias" type="number" min="1" max="31" value="15">
+            </div>
+
+            <div class="field full">
+              <label for="resTipo">Tipo de desligamento</label>
+              <select id="resTipo">
+                <option value="sem_justa">Demissão sem justa causa</option>
+                <option value="pedido">Pedido de demissão</option>
+                <option value="acordo">Acordo comum (CLT art. 484-A)</option>
+                <option value="justa">Demissão por justa causa</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span>Possui férias vencidas?</span>
+              <input type="checkbox" id="resFeriasVenc">
+            </label>
+            <label class="toggle-row">
+              <span>Aviso prévio indenizado?</span>
+              <input type="checkbox" id="resAvisoInd" checked>
+            </label>
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btnCalcRescisao" style="width:100%">
+            Calcular estimativa
+          </button>
+        </div>
+
+        <div>
+          <div class="kpi-hero">
+            <div class="kpi-hero-label">Estimativa total a receber (verbas + FGTS/multa)</div>
+            <div class="kpi-hero-val" id="resTotal">R$ 0,00</div>
+            <div class="comp-bar" aria-hidden="true">
+              <div class="comp-seg-1" id="resBarVerbas" style="width:65%"></div>
+              <div class="comp-seg-2" id="resBarFgts" style="width:35%"></div>
+            </div>
+            <div class="comp-legend">
+              <span><i class="leg-dot" style="background:var(--primary)"></i> Verbas rescisórias: <strong class="mono" id="resSubVerbas">R$ 0,00</strong></span>
+              <span><i class="leg-dot" style="background:var(--teal)"></i> FGTS + Multa: <strong class="mono" id="resSubFgts">R$ 0,00</strong></span>
+            </div>
+          </div>
+
+          <div class="verba-list" id="resLista"></div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRescisao">Copiar resumo</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnPrintRescisao">Imprimir demonstrativo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ABA 2: CONTRACHEQUE (PDF & DESCONTOS)
+         ====================================================================== -->
+    <section id="panel-contracheque" class="tab-panel" role="tabpanel">
+      <div class="panel-card two-col">
+        <div>
+          <h2 class="section-h2">Conferidor de contracheque</h2>
+          <p class="section-desc">Envie o PDF do seu holerite (lido localmente) ou cole os descontos para conferir.</p>
+
+          <div class="dropzone" id="pdfDrop" tabindex="0" role="button" aria-label="Enviar contracheque em PDF">
+            <div class="drop-ic" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </div>
+            <strong>Clique ou arraste seu contracheque em PDF</strong>
+            <span style="font-size:12.5px;color:var(--text-secondary)" id="pdfStatusText">Leitura 100% local no navegador</span>
+          </div>
+          <input id="pdfInput" type="file" accept="application/pdf" hidden>
+
+          <div class="field" style="margin-bottom:14px">
+            <label for="ccSalRef">Salário bruto de referência (R$) — opcional</label>
+            <input id="ccSalRef" type="number" min="0" step="50" value="2500" placeholder="Ex: 2500">
+          </div>
+
+          <div class="field">
+            <label for="ccDesc">Descontos (um por linha: nome e valor)</label>
+            <textarea id="ccDesc" rows="5">INSS 180,00
+Vale transporte 120,00
+Plano de saúde 95,50</textarea>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btnConfDesc">Conferir descontos</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCcExemplo">Carregar exemplo</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCcLimpar">Limpar</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="kpi-grid-4">
+            <div class="kpi-box">
+              <div class="kpi-box-label">Total descontos</div>
+              <div class="kpi-box-val" id="ccTotal">R$ 0,00</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">Itens</div>
+              <div class="kpi-box-val" id="ccQtd">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">% do salário</div>
+              <div class="kpi-box-val" id="ccPct">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">Status</div>
+              <div class="kpi-box-val ok" id="ccStatus">OK</div>
+            </div>
+          </div>
+
+          <div id="ccAlertas"></div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th class="num">Valor</th>
+                  <th class="num">% Sal.</th>
+                  <th>Análise</th>
+                </tr>
+              </thead>
+              <tbody id="ccTabela"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ABA 3: TRADUTOR DE CARTAS (BANCO E GOVERNO)
+         ====================================================================== -->
+    <section id="panel-tradutor" class="tab-panel" role="tabpanel">
+      <div class="panel-card two-col">
+        <div>
+          <h2 class="section-h2">Tradutor de carta de banco e governo</h2>
+          <p class="section-desc">Cole o texto difícil em "juridiquês" ou "banquês" e leia em português simples.</p>
+
+          <div class="chips-row">
+            <button type="button" class="example-chip" data-carta="banco">Carta de cobrança bancária</button>
+            <button type="button" class="example-chip" data-carta="rh">Aviso de rescisão / RH</button>
+            <button type="button" class="example-chip" data-carta="inss">Notificação do INSS / Governo</button>
+          </div>
+
+          <div class="field">
+            <label for="cartaInput">Texto original</label>
+            <textarea id="cartaInput" rows="7" placeholder="Cole aqui a carta, notificação ou cláusula difícil…"></textarea>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-primary" id="btnTraduzir">Traduzir para português claro</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnLimparCarta">Limpar</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+            <strong style="font-size:14px">Tradução simplificada</strong>
+            <span class="badge ok mono" id="tradCount">0 termos traduzidos</span>
+          </div>
+
+          <div class="translated-box" id="tradOutput">Cole um texto ou clique em um dos exemplos ao lado para traduzir.</div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyTrad">Copiar tradução</button>
+          </div>
+
+          <div id="tradGlossarioWrap" class="hidden" style="margin-top:18px">
+            <strong style="font-size:13px;color:var(--text-secondary)">Glossário dos termos encontrados:</strong>
+            <div class="glossary-grid" id="tradGlossario"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ABA 4: CONTAS DO TRABALHADOR (DASHBOARD BENTO)
+         ====================================================================== -->
+    <section id="panel-contas" class="tab-panel" role="tabpanel">
+      <div class="panel-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+          <div>
+            <h2 class="section-h2">Contas do trabalhador</h2>
+            <p class="section-desc" style="margin-bottom:0">Ajuste os números abaixo e veja todas as contas atualizadas na hora.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyContas">Copiar todas as contas</button>
+        </div>
+
+        <div class="params-bar">
+          <div class="field">
+            <label for="ctSal">Salário (R$)</label>
+            <input id="ctSal" type="number" min="0" step="50" value="2000">
+          </div>
+          <div class="field">
+            <label for="ctHe">Horas extras</label>
+            <input id="ctHe" type="number" min="0" value="10">
+          </div>
+          <div class="field">
+            <label for="ctNot">Horas noturnas</label>
+            <input id="ctNot" type="number" min="0" value="20">
+          </div>
+          <div class="field">
+            <label for="ctAnos">Anos de empresa</label>
+            <input id="ctAnos" type="number" min="0" max="50" value="3">
+          </div>
+          <div class="field">
+            <label for="ctDias">Dias no mês</label>
+            <input id="ctDias" type="number" min="1" max="31" value="15">
+          </div>
+          <div class="field">
+            <label for="ctMin">Salário mínimo</label>
+            <input id="ctMin" type="number" min="0" value="1621">
+          </div>
+        </div>
+
+        <div id="contasBento"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ABA 5: 16 FERRAMENTAS & GUIA INTERATIVO
+         ====================================================================== -->
+    <section id="panel-ferramentas" class="tab-panel" role="tabpanel">
+      <div class="panel-card">
+        <h2 class="section-h2">16 Ferramentas &amp; Guia do Trabalhador</h2>
+        <p class="section-desc">Os 16 itens, um por um: cada um pede os seus números e devolve a conta. Valores de referência de 2026 (salário mínimo de R$ 1.621,00).</p>
+
+        <div class="tools-toolbar">
+          <div class="field" style="flex:1;min-width:220px">
+            <label for="toolsSearch">Buscar ferramenta ou direito</label>
+            <input id="toolsSearch" type="text" placeholder="Ex: férias, periculosidade, MEI, gestante…">
+          </div>
+          <div class="field" style="width:220px">
+            <label for="toolsGlobalSal">Salário base para todas (R$)</label>
+            <input id="toolsGlobalSal" type="number" min="0" step="50" value="2000">
+          </div>
+        </div>
+
+        <div class="cat-filter-row" id="toolsCats">
+          <button type="button" class="cat-btn active" data-cat="todas">Todas (16)</button>
+          <button type="button" class="cat-btn" data-cat="rescisao">Rescisão &amp; Férias</button>
+          <button type="button" class="cat-btn" data-cat="adicionais">Adicionais &amp; Descontos</button>
+          <button type="button" class="cat-btn" data-cat="beneficios">Benefícios &amp; MEI</button>
+          <button type="button" class="cat-btn" data-cat="jornada">Jornada &amp; Proteção</button>
+        </div>
+
+        <div class="tools-grid" id="toolsGrid"></div>
+      </div>
+    </section>
+
+    <!-- FAQ ACORDEÃO -->
+    <section class="faq-section" aria-label="Perguntas frequentes">
+      <h2 class="section-h2">Perguntas frequentes</h2>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>Meu contracheque em PDF é enviado para algum servidor?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-panel"><div class="faq-panel-inner">
+            <p>Não. A leitura do PDF acontece 100% dentro do seu navegador usando PDF.js. Nenhum dado do seu salário ou holerite sai do seu aparelho.</p>
+          </div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>Os cálculos substituem um contador ou advogado?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-panel"><div class="faq-panel-inner">
+            <p>Não. O Direitos Claros oferece estimativas educativas em português simples para ajudar você a entender seus números e conversar com mais clareza com o RH, contador ou advogado trabalhista.</p>
+          </div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-trigger" aria-expanded="false">
+            <span>Posso imprimir ou salvar o resultado em PDF?</span>
+            <span class="faq-plus" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-panel"><div class="faq-panel-inner">
+            <p>Sim! Clique em "Imprimir / PDF" no topo da página ou no botão dentro da calculadora de rescisão para gerar uma folha limpa em papel branco.</p>
+          </div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a href="#topo" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="32" height="32" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="38" height="38" rx="11" fill="var(--primary-soft)"/>
+              <path d="M19 7.5L28.5 11.2V18.8C28.5 24.4 24.4 28.8 19 30.5C13.6 28.8 9.5 24.4 9.5 18.8V11.2L19 7.5Z" fill="var(--primary)" fill-opacity="0.14" stroke="var(--primary)" stroke-width="1.8"/>
+              <line x1="19" y1="12.5" x2="19" y2="23.5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="13.5" y1="15.5" x2="24.5" y2="15.5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">Direitos<span>Claros</span></span>
+        </a>
+        <div class="footer-disclaimer">
+          Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a>
+        </div>
+      </div>
+
+      <div class="share-group">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCopySite">Copiar link</button>
+        <button type="button" id="shareWa" class="btn btn-secondary btn-sm">WhatsApp</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botão flutuante discreto -->
+  <a href="https://klingersa.com.br/" target="_blank" rel="noopener" class="floating-home-btn">
+    <span>Outros projetos</span>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+  </a>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const $ = id => document.getElementById(id);
+      const brl = v => (isNaN(v) ? 0 : v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      const escHtml = s => String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+      async function copiarTexto(texto) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(texto); return true; } catch (_) {}
+        }
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = texto;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          return true;
+        } catch (_) { return false; }
+      }
+
+      function showToast(msg) {
+        const container = $("toastContainer");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.innerHTML = '<span>' + escHtml(msg) + '</span><span class="toast-bar"></span>';
+        container.appendChild(el);
+        requestAnimationFrame(() => el.classList.add("show"));
+        setTimeout(() => {
+          el.classList.remove("show");
+          setTimeout(() => el.remove(), 250);
+        }, 3200);
+      }
+
+      /* ======================================================================
+         TEMA, SCROLL PROGRESS, RIPPLE & FAQ
+         ====================================================================== */
+      (function initTheme() {
+        const html = document.documentElement;
+        const moon = $("iconMoon"), sun = $("iconSun");
+        function aplicar(dark) {
+          html.setAttribute("data-theme", dark ? "dark" : "light");
+          moon.classList.toggle("hidden", dark);
+          sun.classList.toggle("hidden", !dark);
+          try { localStorage.setItem("direitos-claros-theme", dark ? "dark" : "light"); } catch (_) {}
+        }
+        let salvo = "light";
+        try { salvo = localStorage.getItem("direitos-claros-theme") || "light"; } catch (_) {}
+        aplicar(salvo === "dark");
+        $("btnTema").addEventListener("click", () => aplicar(html.getAttribute("data-theme") !== "dark"));
+      })();
+
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement;
+        const d = h.scrollHeight - h.clientHeight;
+        $("scrollProgress").style.width = d > 0 ? (h.scrollTop / d * 100) + "%" : "0%";
+      }, { passive: true });
+
+      document.addEventListener("click", e => {
+        const btn = e.target.closest(".btn");
+        if (!btn || btn.disabled) return;
+        const r = btn.getBoundingClientRect();
+        const s = Math.max(r.width, r.height);
+        const rip = document.createElement("span");
+        rip.className = "btn-ripple";
+        rip.style.width = rip.style.height = s + "px";
+        rip.style.left = (e.clientX - r.left - s / 2) + "px";
+        rip.style.top = (e.clientY - r.top - s / 2) + "px";
+        btn.appendChild(rip);
+        setTimeout(() => rip.remove(), 520);
+      });
+
+      $("btnPrintTop").addEventListener("click", () => window.print());
+
+      document.querySelectorAll(".faq-trigger").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = btn.closest(".faq-item");
+          const open = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", String(open));
+        });
+      });
+
+      /* ======================================================================
+         SISTEMA DE 5 ABAS COM PÍLULA DESLIZANTE
+         ====================================================================== */
+      const TAB_ORDER = ["rescisao", "contracheque", "tradutor", "contas", "ferramentas"];
+      let activeTabIdx = 0;
+
+      function updateTabSlider() {
+        const track = $("tabsTrack");
+        const slider = $("tabSlider");
+        const activeBtn = track.querySelector(".tab-btn.active");
+        if (!activeBtn) return;
+        slider.style.width = activeBtn.offsetWidth + "px";
+        slider.style.transform = "translate3d(" + activeBtn.offsetLeft + "px, 0, 0)";
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          const nextIdx = TAB_ORDER.indexOf(tab);
+          if (nextIdx === activeTabIdx) return;
+          const goingRight = nextIdx > activeTabIdx;
+          activeTabIdx = nextIdx;
+
+          document.querySelectorAll(".tab-btn").forEach(b => {
+            const on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+          updateTabSlider();
+
+          document.querySelectorAll(".tab-panel").forEach(p => {
+            p.classList.remove("active", "slide-right", "slide-left");
+          });
+          const panel = $("panel-" + tab);
+          panel.classList.add("active", goingRight ? "slide-right" : "slide-left");
+        });
+      });
+
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(updateTabSlider).observe($("tabsTrack"));
+      }
+      window.addEventListener("resize", updateTabSlider);
+      requestAnimationFrame(updateTabSlider);
+
+      /* ======================================================================
+         ABA 1: RESCISÃO & FÉRIAS
+         ====================================================================== */
+      let ultimoResumoRescisao = "";
+
+      function calcularRescisao() {
+        const sal = Math.max(0, parseFloat($("resSal").value) || 0);
+        const meses = Math.max(1, parseInt($("resMeses").value, 10) || 1);
+        const dias = Math.min(31, Math.max(1, parseInt($("resDias").value, 10) || 1));
+        const tipo = $("resTipo").value;
+        const temFeriasVenc = $("resFeriasVenc").checked;
+        const avisoInd = $("resAvisoInd").checked;
+
+        const anosCompletos = Math.floor(meses / 12);
+        const diasAviso = Math.min(30 + 3 * anosCompletos, 90);
+        const mesesProp = meses % 12 || 12;
+
+        const saldoSal = (sal / 30) * dias;
+        let avisoVal = 0;
+        if (avisoInd) {
+          if (tipo === "sem_justa") avisoVal = (sal / 30) * diasAviso;
+          else if (tipo === "acordo") avisoVal = ((sal / 30) * diasAviso) * 0.5;
+        }
+
+        const feriasProp = tipo === "justa" ? 0 : ((sal / 12) * mesesProp) * (4 / 3);
+        const feriasVenc = temFeriasVenc ? sal * (4 / 3) : 0;
+        const decimoProp = tipo === "justa" ? 0 : (sal * Math.min(mesesProp, 12)) / 12;
+
+        const fgtsAcum = sal * 0.08 * meses;
+        const multaFgts = tipo === "sem_justa" ? fgtsAcum * 0.4 : (tipo === "acordo" ? fgtsAcum * 0.2 : 0);
+
+        const totalVerbas = saldoSal + avisoVal + feriasProp + feriasVenc + decimoProp;
+        const totalFgts = (tipo === "sem_justa" || tipo === "acordo") ? (fgtsAcum + multaFgts) : 0;
+        const totalGeral = totalVerbas + totalFgts;
+
+        $("resTotal").textContent = brl(totalGeral);
+        $("resSubVerbas").textContent = brl(totalVerbas);
+        $("resSubFgts").textContent = brl(totalFgts);
+
+        const pctVerbas = totalGeral > 0 ? Math.round((totalVerbas / totalGeral) * 100) : 100;
+        $("resBarVerbas").style.width = pctVerbas + "%";
+        $("resBarFgts").style.width = (100 - pctVerbas) + "%";
+
+        const itens = [
+          { nome: "Saldo de salário (" + dias + " dias)", nota: "Dias trabalhados no último mês", val: saldoSal },
+          { nome: "Aviso prévio proporcional (" + diasAviso + " dias)", nota: tipo === "sem_justa" ? "Indenizado integral" : (tipo === "acordo" ? "50% no acordo comum" : "Não se aplica nesta modalidade"), val: avisoVal },
+          { nome: "Férias proporcionais + 1/3", nota: tipo === "justa" ? "Perdidas na justa causa" : (mesesProp + "/12 avos + 1/3 constitucional"), val: feriasProp },
+          { nome: "Férias vencidas + 1/3", nota: temFeriasVenc ? "Período completo não gozado" : "Não marcado", val: feriasVenc },
+          { nome: "13º salário proporcional", nota: tipo === "justa" ? "Não devido na justa causa" : (mesesProp + "/12 avos do ano"), val: decimoProp },
+          { nome: "FGTS acumulado aproximado", nota: "8% ao mês × " + meses + " meses (referência)", val: fgtsAcum },
+          { nome: "Multa do FGTS", nota: tipo === "sem_justa" ? "40% sobre o FGTS" : (tipo === "acordo" ? "20% no acordo comum" : "Sem multa nesta modalidade"), val: multaFgts }
+        ];
+
+        $("resLista").innerHTML = itens.map(it =>
+          '<div class="verba-row">' +
+            '<div><div class="verba-name">' + escHtml(it.nome) + '</div><div class="verba-note">' + escHtml(it.nota) + "</div></div>" +
+            '<div class="verba-val ' + (it.val === 0 ? "muted" : "") + '">' + brl(it.val) + "</div>" +
+          "</div>"
+        ).join("");
+
+        ultimoResumoRescisao =
+          "Direitos Claros — Estimativa de Rescisão\n" +
+          "Salário: " + brl(sal) + " | Meses: " + meses + " | Dias: " + dias + "\n" +
+          "Total estimado: " + brl(totalGeral) + "\n\n" +
+          itens.map(it => "- " + it.nome + ": " + brl(it.val)).join("\n");
+      }
+
+      ["resSal", "resMeses", "resDias", "resTipo", "resFeriasVenc", "resAvisoInd"].forEach(id => {
+        $(id).addEventListener("input", calcularRescisao);
+        $(id).addEventListener("change", calcularRescisao);
+      });
+      $("btnCalcRescisao").addEventListener("click", () => { calcularRescisao(); showToast("Estimativa atualizada!"); });
+      $("btnCopyRescisao").addEventListener("click", async () => {
+        if (await copiarTexto(ultimoResumoRescisao)) showToast("Resumo da rescisão copiado!");
+      });
+      $("btnPrintRescisao").addEventListener("click", () => window.print());
+
+      /* ======================================================================
+         ABA 2: CONTRACHEQUE (PDF & DESCONTOS)
+         ====================================================================== */
+      function ensurePdfWorker() {
+        if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+      }
+
+      async function lerPdfContracheque(file) {
+        if (!file) return;
+        ensurePdfWorker();
+        $("pdfStatusText").textContent = "Lendo contracheque localmente…";
+        try {
+          const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          let txt = "";
+          for (let i = 1; i <= doc.numPages; i++) {
+            const pg = await doc.getPage(i);
+            const tc = await pg.getTextContent();
+            txt += tc.items.map(x => x.str).join("\n") + "\n";
+          }
+          const linhas = txt.split("\n").filter(l => /\d+[.,]\d{2}/.test(l));
+          $("ccDesc").value = linhas.join("\n") || txt.slice(0, 600);
+          $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
+          conferirDescontos();
+          showToast("PDF lido no aparelho!");
+        } catch (_) {
+          $("pdfStatusText").textContent = "Não foi possível ler esse PDF. Tente colar os descontos.";
+          showToast("Erro ao ler PDF");
+        }
+        $("pdfInput").value = "";
+      }
+
+      const pdfDrop = $("pdfDrop");
+      pdfDrop.addEventListener("click", () => $("pdfInput").click());
+      pdfDrop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("pdfInput").click(); } });
+      pdfDrop.addEventListener("dragover", e => { e.preventDefault(); pdfDrop.classList.add("drag-over"); });
+      pdfDrop.addEventListener("dragleave", () => pdfDrop.classList.remove("drag-over"));
+      pdfDrop.addEventListener("drop", e => {
+        e.preventDefault();
+        pdfDrop.classList.remove("drag-over");
+        if (e.dataTransfer && e.dataTransfer.files[0]) lerPdfContracheque(e.dataTransfer.files[0]);
+      });
+      $("pdfInput").addEventListener("change", e => { if (e.target.files[0]) lerPdfContracheque(e.target.files[0]); });
+
+      function parseValorBR(str) {
+        const m = str.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)/);
+        if (!m) return 0;
+        let raw = m[1];
+        if (raw.includes(",")) raw = raw.replace(/\./g, "").replace(",", ".");
+        const n = parseFloat(raw);
+        return isNaN(n) ? 0 : n;
+      }
+
+      function conferirDescontos() {
+        const salRef = Math.max(0, parseFloat($("ccSalRef").value) || 0);
+        const linhas = $("ccDesc").value.split("\n").map(l => l.trim()).filter(Boolean);
+        let total = 0;
+        const alertas = [];
+        const rows = [];
+
+        linhas.forEach(l => {
+          const val = parseValorBR(l);
+          const nome = l.replace(/R\$\s*/gi, "").replace(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)\s*$/, "").trim() || l;
+          total += val;
+          const pct = salRef > 0 ? (val / salRef) * 100 : null;
+          let status = "OK";
+          let isWarn = false;
+
+          if (/outros|diversos|avulso|desconto geral|taxa/i.test(l)) {
+            status = "Genérico";
+            isWarn = true;
+            alertas.push("Desconto genérico encontrado (“" + nome + "”): peça explicação por escrito ao RH.");
+          } else if (/vale\s*transporte|\bvt\b/i.test(l) && salRef > 0 && val > salRef * 0.06 + 0.01) {
+            status = "Acima de 6%";
+            isWarn = true;
+            alertas.push("Vale-transporte (" + brl(val) + ") está acima do limite legal de 6% do salário (" + brl(salRef * 0.06) + ").");
+          }
+
+          rows.push({ nome, val, pct, status, isWarn });
+        });
+
+        const pctTotal = salRef > 0 ? (total / salRef) * 100 : null;
+        if (pctTotal !== null && pctTotal > 35) {
+          alertas.push("O total de descontos (" + pctTotal.toFixed(1) + "%) ultrapassa 35% do salário de referência — atenção à margem consignada.");
+        }
+
+        $("ccTotal").textContent = brl(total);
+        $("ccQtd").textContent = rows.length;
+        $("ccPct").textContent = pctTotal !== null ? pctTotal.toFixed(1) + "%" : "—";
+        $("ccStatus").textContent = alertas.length ? alertas.length + " alerta(s)" : "Tudo OK";
+        $("ccStatus").className = "kpi-box-val " + (alertas.length ? "warn" : "ok");
+
+        $("ccAlertas").innerHTML = alertas.length
+          ? '<div class="alert-box"><strong>Pontos de atenção:</strong><br>' + alertas.map(a => "• " + escHtml(a)).join("<br>") + "</div>"
+          : "";
+
+        $("ccTabela").innerHTML = rows.length
+          ? rows.map(r =>
+              "<tr><td>" + escHtml(r.nome) + "</td>" +
+              '<td class="num">' + brl(r.val) + "</td>" +
+              '<td class="num">' + (r.pct !== null ? r.pct.toFixed(1) + "%" : "—") + "</td>" +
+              '<td><span class="badge ' + (r.isWarn ? "warn" : "ok") + '">' + escHtml(r.status) + "</span></td></tr>"
+            ).join("")
+          : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Nenhum desconto informado.</td></tr>';
+      }
+
+      $("btnConfDesc").addEventListener("click", () => { conferirDescontos(); showToast("Descontos conferidos!"); });
+      $("ccSalRef").addEventListener("input", conferirDescontos);
+      $("btnCcExemplo").addEventListener("click", () => {
+        $("ccSalRef").value = 2500;
+        $("ccDesc").value = "INSS 210,50\nVale transporte 190,00\nDescontos diversos 85,00\nEmpréstimo consignado 520,00";
+        conferirDescontos();
+        showToast("Exemplo de contracheque carregado");
+      });
+      $("btnCcLimpar").addEventListener("click", () => {
+        $("ccDesc").value = "";
+        conferirDescontos();
+      });
+
+      /* ======================================================================
+         ABA 3: TRADUTOR DE CARTAS (BANCO E GOVERNO)
+         ====================================================================== */
+      const DICIONARIO = {
+        "descontos compulsórios": "descontos obrigatórios por lei",
+        "notificação extrajudicial": "aviso formal fora da Justiça",
+        "juros moratórios": "juros cobrados pelo atraso",
+        "verbas rescisórias": "valores pagos no fim do contrato",
+        "retenção na fonte": "imposto descontado direto antes de cair na conta",
+        "parcela vincenda": "parcela que ainda vai vencer",
+        "parcela vencida": "parcela já atrasada",
+        "título executivo": "documento que permite cobrança rápida na Justiça",
+        "saldo devedor": "valor que ainda falta pagar",
+        "inadimplência": "dívida atrasada",
+        "saneamento": "limpeza do nome",
+        "ônus": "custo ou responsabilidade",
+        "vigência": "tempo em que vale",
+        "rescisão": "fim do contrato",
+        "homologação": "conferência oficial",
+        "proventos": "o que você recebe",
+        "mora": "atraso no pagamento",
+        "encargos": "taxas e juros extras",
+        "anuência": "autorização por escrito",
+        "quitação": "pagamento total da dívida",
+        "liquidação": "pagamento final",
+        "deferido": "aprovado / aceito",
+        "indeferido": "negado / recusado",
+        "exigência": "documento ou passo que falta enviar",
+        "impugnação": "contestação / discordância formal",
+        "penhora": "bloqueio de bens ou dinheiro para pagar dívida",
+        "negativação": "colocar o nome no SPC/Serasa",
+        "alíquota": "percentual cobrado",
+        "glosa": "corte ou recusa de um valor",
+        "beneficiário": "quem recebe o dinheiro ou benefício",
+        "compulsório": "obrigatório por lei",
+        "dilação": "aumento do prazo",
+        "pecuniário": "em dinheiro",
+        "sub-rogação": "troca de quem tem o direito de cobrar",
+        "hipossuficiente": "pessoa com menos recursos financeiros",
+        "preclusão": "perda do prazo para reclamar",
+        "cônjuge": "esposo ou esposa",
+        "genitor": "pai ou mãe",
+        "adimplemento": "pagamento em dia",
+        "moratória": "adiamento do prazo de pagamento",
+        "ressarcimento": "devolução do dinheiro",
+        "inadimplente": "quem está com dívida atrasada",
+        "remuneração": "o que você ganha",
+        "vencimento": "data de pagar",
+        "prorrogação": "adiamento do prazo",
+        "cláusula": "regra do contrato",
+        "ajuizar": "entrar na Justiça",
+        "exequível": "que pode ser cobrado na Justiça",
+        "insolvência": "não ter como pagar as dívidas",
+        "prescrição": "prazo que apaga o direito de cobrar",
+        "tutela": "proteção decidida pelo juiz",
+        "liminar": "decisão rápida e provisória do juiz"
+      };
+
+      const EXEMPLOS_CARTA = {
+        banco: "Prezado cliente, comunicamos a existência de inadimplência referente à parcela vencida. Para evitar negativação, juros moratórios e notificação extrajudicial, solicitamos a quitação do saldo devedor para saneamento cadastral.",
+        rh: "Informamos que na rescisão do contrato serão apurados os proventos, verbas rescisórias e descontos compulsórios, com posterior homologação dentro da vigência legal.",
+        inss: "O pedido do beneficiário foi colocado em exigência. Caso não haja cumprimento no prazo, poderá ser indeferido, sem prejuízo de pedido de dilação ou impugnação."
+      };
+
+      let ultimaTraducaoTexto = "";
+
+      function traduzirCarta() {
+        const original = $("cartaInput").value.trim();
+        if (!original) {
+          $("tradOutput").textContent = "Cole um texto ou clique em um dos exemplos ao lado para traduzir.";
+          $("tradCount").textContent = "0 termos traduzidos";
+          $("tradGlossarioWrap").classList.add("hidden");
+          ultimaTraducaoTexto = "";
+          return;
+        }
+
+        const chaves = Object.keys(DICIONARIO).sort((a, b) => b.length - a.length);
+        const encontrados = new Map();
+        let textoLimpo = original;
+        let html = escHtml(original);
+
+        chaves.forEach(termo => {
+          const rx = new RegExp(termo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+          if (rx.test(original)) {
+            encontrados.set(termo, DICIONARIO[termo]);
+            textoLimpo = textoLimpo.replace(rx, DICIONARIO[termo]);
+            html = html.replace(rx, match =>
+              '<mark class="term-mark" title="Termo original: ' + escHtml(match) + '">' + escHtml(DICIONARIO[termo]) + "</mark>"
+            );
+          }
+        });
+
+        ultimaTraducaoTexto = textoLimpo;
+        $("tradOutput").innerHTML = html;
+        $("tradCount").textContent = encontrados.size + (encontrados.size === 1 ? " termo traduzido" : " termos traduzidos");
+
+        if (encontrados.size) {
+          $("tradGlossarioWrap").classList.remove("hidden");
+          $("tradGlossario").innerHTML = [...encontrados.entries()].map(([k, v]) =>
+            '<div class="glossary-item"><span class="glossary-orig">' + escHtml(k) + '</span><span class="glossary-new">&rarr; ' + escHtml(v) + "</span></div>"
+          ).join("");
+        } else {
+          $("tradGlossarioWrap").classList.add("hidden");
+        }
+      }
+
+      document.querySelectorAll("[data-carta]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          $("cartaInput").value = EXEMPLOS_CARTA[btn.dataset.carta] || "";
+          traduzirCarta();
+        });
+      });
+      $("btnTraduzir").addEventListener("click", () => { traduzirCarta(); showToast("Carta traduzida!"); });
+      $("btnLimparCarta").addEventListener("click", () => { $("cartaInput").value = ""; traduzirCarta(); });
+      $("btnCopyTrad").addEventListener("click", async () => {
+        if (!ultimaTraducaoTexto) { showToast("Traduza um texto primeiro."); return; }
+        if (await copiarTexto(ultimaTraducaoTexto)) showToast("Tradução copiada!");
+      });
+
+      /* ======================================================================
+         ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
+         ====================================================================== */
+      let resumoContasTexto = "";
+
+      function calcularContas() {
+        const s = Math.max(0, parseFloat($("ctSal").value) || 0);
+        const he = Math.max(0, parseFloat($("ctHe").value) || 0);
+        const notH = Math.max(0, parseFloat($("ctNot").value) || 0);
+        const anos = Math.max(0, parseInt($("ctAnos").value, 10) || 0);
+        const dias = Math.min(31, Math.max(1, parseInt($("ctDias").value, 10) || 1));
+        const min = Math.max(0, parseFloat($("ctMin").value) || 1621);
+
+        const hora = s / 220;
+        const he50 = hora * 1.5 * he;
+        const he100 = hora * 2 * he;
+        const noturno = hora * 0.2 * notH;
+        const peric = s * 0.3;
+        const vt = s * 0.06;
+        const inss = (function(x){const faixas=[[1621,.075],[2902.84,.09],[4354.27,.12],[8475.55,.14]];let ant=0,t=0;for(const[teto,aliq]of faixas){if(x<=ant)break;t+=(Math.min(x,teto)-ant)*aliq;ant=teto}return t})(s);
+        const consig = s * 0.35;
+        const fgtsMes = s * 0.08;
+        const diasAviso = Math.min(30 + 3 * anos, 90);
+        const avisoVal = (s / 30) * diasAviso;
+        const saldoSal = (s / 30) * dias;
+        const feriasSimples = s + s / 3;
+        const feriasDobro = feriasSimples * 2;
+        const venda10 = s / 3 + s / 9;
+
+        const grupos = [
+          {
+            titulo: "Jornada e Adicionais",
+            cards: [
+              { t: "Hora normal", v: brl(hora), sub: "Base 220 horas/mês" },
+              { t: "Horas extras 50% (" + he + "h)", v: brl(he50), sub: "Dias úteis / sábados" },
+              { t: "Horas extras 100% (" + he + "h)", v: brl(he100), sub: "Domingos e feriados" },
+              { t: "Adicional noturno (" + notH + "h)", v: brl(noturno), sub: "+20% sobre a hora normal" },
+              { t: "Periculosidade (30%)", v: brl(peric), sub: "30% sobre o salário-base" },
+              { t: "Insalubridade (10% / 20% / 40%)", v: brl(min * 0.2), sub: "Mín: " + brl(min * 0.1) + " · Máx: " + brl(min * 0.4) }
+            ]
+          },
+          {
+            titulo: "Descontos e Limites",
+            cards: [
+              { t: "Vale-transporte máx. (6%)", v: brl(vt), sub: "Teto legal de desconto" },
+              { t: "INSS estimado", v: brl(inss), sub: "Tabela progressiva de 2026" },
+              { t: "Margem consignado (35%)", v: brl(consig), sub: "Limite prudencial de parcela" },
+              { t: "INSS autônomo (11% / 20%)", v: brl(s * 0.11), sub: "Plano normal 20%: " + brl(s * 0.2) }
+            ]
+          },
+          {
+            titulo: "Direitos e Reservas",
+            cards: [
+              { t: "FGTS do mês (8%)", v: brl(fgtsMes), sub: "Depositado pela empresa" },
+              { t: "Aviso prévio (" + diasAviso + " dias)", v: brl(avisoVal), sub: "30 dias + 3 por ano completo" },
+              { t: "Saldo de salário (" + dias + " dias)", v: brl(saldoSal), sub: "Proporcional aos dias no mês" },
+              { t: "Férias vencidas + 1/3", v: brl(feriasSimples), sub: "Em dobro (se atrasadas): " + brl(feriasDobro) },
+              { t: "Venda de 10 dias de férias", v: brl(venda10), sub: "Abono pecuniário + 1/3" },
+              { t: "Seguro-desemprego", v: "3 a 5 parcelas", sub: "Depende dos meses e demissão sem justa causa; confira no app Carteira de Trabalho." }
+            ]
+          }
+        ];
+
+        $("contasBento").innerHTML = grupos.map(g =>
+          '<div class="bento-group-title">' + escHtml(g.titulo) + "</div>" +
+          '<div class="bento-grid">' +
+          g.cards.map(c =>
+            '<div class="bento-card">' +
+              '<div class="bento-card-title">' + escHtml(c.t) + "</div>" +
+              '<div class="bento-card-val">' + escHtml(c.v) + "</div>" +
+              '<div class="bento-card-sub">' + escHtml(c.sub) + "</div>" +
+            "</div>"
+          ).join("") +
+          "</div>"
+        ).join("");
+
+        resumoContasTexto = "Direitos Claros — Contas do Trabalhador (Salário " + brl(s) + ")\n" +
+          grupos.map(g => "\n[" + g.titulo + "]\n" + g.cards.map(c => "- " + c.t + ": " + c.v).join("\n")).join("\n");
+      }
+
+      ["ctSal", "ctHe", "ctNot", "ctAnos", "ctDias", "ctMin"].forEach(id => $(id).addEventListener("input", calcularContas));
+      $("btnCopyContas").addEventListener("click", async () => {
+        if (await copiarTexto(resumoContasTexto)) showToast("Todas as contas copiadas!");
+      });
+
+      /* ======================================================================
+         ABA 5: 16 FERRAMENTAS & GUIA INTERATIVO
+         ====================================================================== */
+      const MIN=1621, COTA_FAMILIA=67.54, TETO_FAMILIA=1980.38, TETO_INSS=8475.55;
+            const num=(id,padrao=0)=>{const el=document.getElementById(id);const v=parseFloat(String(el?el.value:'').replace(',','.'));return Number.isFinite(v)?v:padrao};
+      const txt=id=>{const el=document.getElementById(id);return el?el.value:''};
+      function inss2026(s){const faixas=[[1621,.075],[2902.84,.09],[4354.27,.12],[8475.55,.14]];let ant=0,total=0;for(const[teto,aliq]of faixas){if(s<=ant)break;total+=(Math.min(s,teto)-ant)*aliq;ant=teto}return total}
+      function dataBR(d){return d.toLocaleDateString('pt-BR',{timeZone:'UTC'})}
+      function somaDias(iso,dias){const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+dias);return d}
+      function somaMeses(iso,meses){const d=new Date(iso+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+meses);return d}
+      
+      const FERRAMENTAS=[
+      {id:'aviso',cat:'rescisao',catLabel:'Rescisão & Férias',titulo:'1. Aviso prévio proporcional',desc:'30 dias + 3 por ano completo de empresa, até 90 dias (Lei 12.506/2011).',
+       campos:[['sal','Salário mensal (R$)','number',2000],['anos','Anos completos de empresa','number',3]],
+       calc:v=>{const dias=Math.min(30+3*Math.max(0,Math.floor(v.anos)),90);
+         return `Aviso prévio: ${dias} dias.
+Se for indenizado (a empresa dispensa você de cumprir): ${brl(v.sal/30*dias)}.
+Se for trabalhado, você pode sair 2 horas mais cedo por dia ou faltar os últimos 7 dias corridos, sem desconto.`}},
+      {id:'saldo',cat:'rescisao',catLabel:'Rescisão & Férias',titulo:'2. Saldo de salário',desc:'Os dias trabalhados no mês da saída.',
+       campos:[['sal','Salário mensal (R$)','number',2000],['dias','Dias trabalhados no mês da saída','number',15]],
+       calc:v=>{const dias=Math.min(30,Math.max(0,v.dias));
+         return `Saldo de salário: ${brl(v.sal/30*dias)} por ${dias} dia(s).
+Conta: ${brl(v.sal)} ÷ 30 × ${dias}.`}},
+      {id:'ferias-vencidas',cat:'rescisao',catLabel:'Rescisão & Férias',titulo:'3. Férias vencidas + 1/3',desc:'Período completo que a empresa não te deixou tirar.',
+       campos:[['sal','Salário mensal (R$)','number',2000],['periodos','Períodos de férias vencidos','number',1],['atrasada','Passou do prazo de concessão (12 meses depois de vencer)?','select',['nao|Não, ainda está no prazo','sim|Sim, passou do prazo']]],
+       calc:v=>{const base=(v.sal+v.sal/3)*Math.max(0,v.periodos);const dobro=v.atrasada==='sim';
+         return `Férias vencidas + 1/3: ${brl(base)} por ${v.periodos} período(s).
+${dobro?`Como passou do prazo de concessão, a lei manda pagar em dobro: ${brl(base*2)}.`:'Ainda dentro do prazo: valor simples. Se passar de 12 meses sem você tirar, vira pagamento em dobro.'}`}},
+      {id:'venda-ferias',cat:'rescisao',catLabel:'Rescisão & Férias',titulo:'4. Venda de férias (abono pecuniário)',desc:'Você pode vender até 1/3 das férias: no máximo 10 dias.',
+       campos:[['sal','Salário mensal (R$)','number',2000],['dias','Dias que quer vender (máx. 10)','number',10]],
+       calc:v=>{const dias=Math.min(10,Math.max(0,v.dias));const valor=v.sal/30*dias;const terco=valor/3;
+         return `Vendendo ${dias} dia(s): ${brl(valor)} + 1/3 de ${brl(terco)} = ${brl(valor+terco)}.
+${v.dias>10?'Você pediu mais de 10 dias: a lei só permite vender até 10. ':''}Peça por escrito até 15 dias antes de completar o período aquisitivo. Esse valor não sofre desconto de INSS nem imposto de renda.`}},
+      {id:'periculosidade',cat:'adicionais',catLabel:'Adicionais & Descontos',titulo:'5. Periculosidade',desc:'30% sobre o salário-base para quem trabalha com risco (inflamável, eletricidade, segurança armada etc.).',
+       campos:[['base','Salário-base (R$, sem adicionais)','number',2000]],
+       calc:v=>{const mes=v.base*.30;
+         return `Periculosidade: ${brl(mes)} por mês.
+No ano, com reflexo em férias + 1/3 e 13º, são cerca de ${brl(mes*13+mes/3)} a mais.
+Não acumula com insalubridade: vale o maior dos dois.`}},
+      {id:'insalubridade',cat:'adicionais',catLabel:'Adicionais & Descontos',titulo:'6. Insalubridade',desc:'10%, 20% ou 40% conforme o grau, em regra sobre o salário mínimo.',
+       campos:[['grau','Grau reconhecido','select',['0.1|Mínimo — 10%','0.2|Médio — 20%','0.4|Máximo — 40%']],['base','Base de cálculo (R$)', 'number',MIN]],
+       calc:v=>{const mes=v.base*parseFloat(v.grau);
+         return `Insalubridade: ${brl(mes)} por mês (${Math.round(parseFloat(v.grau)*100)}% de ${brl(v.base)}).
+Algumas convenções usam o piso da categoria como base, o que aumenta o valor. Não acumula com periculosidade.`}},
+      {id:'salario-familia',cat:'beneficios',catLabel:'Benefícios & MEI',titulo:'7. Salário-família',desc:`Em 2026: ${brl(COTA_FAMILIA)} por filho elegível, para remuneração de até ${brl(TETO_FAMILIA)}.`,
+       campos:[['rem','Sua remuneração mensal (R$)','number',1800],['filhos','Filhos até 14 anos (ou com deficiência, qualquer idade)','number',2]],
+       calc:v=>{if(v.rem>TETO_FAMILIA)return `Sua remuneração (${brl(v.rem)}) passa do teto de 2026 (${brl(TETO_FAMILIA)}): sem direito ao salário-família neste mês.
+Se em algum mês a remuneração cair abaixo do teto (sem hora extra, por exemplo), o direito volta naquele mês.`;
+         return `Você tem direito: ${v.filhos} × ${brl(COTA_FAMILIA)} = ${brl(COTA_FAMILIA*Math.max(0,v.filhos))} por mês.
+Precisa entregar certidão de nascimento e manter vacinação e escola em dia para a empresa pagar.`}},
+      {id:'consignado',cat:'adicionais',catLabel:'Adicionais & Descontos',titulo:'8. Margem do consignado CLT',desc:'A parcela não pode passar de 35% da remuneração disponível (depois dos descontos obrigatórios).',
+       campos:[['disp','Remuneração disponível (R$, depois de INSS e imposto)','number',2500],['atual','Parcelas de consignado que já paga (R$)','number',300]],
+       calc:v=>{const teto=v.disp*.35;const livre=Math.max(0,teto-v.atual);
+         return `Margem total: ${brl(teto)} por mês (35% de ${brl(v.disp)}).
+Você já usa ${brl(v.atual)}, então sobra margem para parcela de até ${brl(livre)}.
+Margem não é valor liberado: o banco decide quanto empresta. Confira a taxa antes de assinar — parcela que cabe no bolso ainda pode ser empréstimo caro.`}},
+      {id:'saque-aniversario',cat:'beneficios',catLabel:'Benefícios & MEI',titulo:'9. Saque-aniversário do FGTS',desc:'Percentual do saldo total + parcela adicional, uma vez por ano.',
+       campos:[['saldo','Saldo total do FGTS (R$, todas as contas)','number',8000]],
+       calc:v=>{const s=Math.max(0,v.saldo);const faixas=[[500,.5,0],[1000,.4,50],[5000,.3,150],[10000,.2,650],[15000,.15,1150],[20000,.1,1900],[Infinity,.05,2900]];
+         const f=faixas.find(x=>s<=x[0]);const saque=s*f[1]+f[2];
+         return `Com saldo de ${brl(s)}: ${Math.round(f[1]*100)}% + ${brl(f[2])} = ${brl(saque)} por ano, no mês do seu aniversário.
+Atenção à troca: quem está no saque-aniversário e é demitido sem justa causa recebe só a multa de 40% e não saca o saldo. Para voltar ao saque-rescisão, são 25 meses de espera.`}},
+      {id:'pis',cat:'beneficios',catLabel:'Benefícios & MEI',titulo:'10. PIS/Pasep (abono salarial)',desc:'Calendário de 2026 paga quem trabalhou em 2024, com média de até R$ 2.766,00.',
+       campos:[['media','Remuneração média mensal em 2024 (R$)','number',2400],['meses','Meses trabalhados em 2024','number',12],['anos','Anos de cadastro no PIS/Pasep','number',6],['dias','Dias trabalhados em 2024','number',300]],
+       calc:v=>{const faltas=[];if(v.media>2766)faltas.push(`média de ${brl(v.media)} acima do limite de R$ 2.766,00`);if(v.anos<5)faltas.push('menos de 5 anos de cadastro');if(v.dias<30)faltas.push('menos de 30 dias trabalhados em 2024');
+         const meses=Math.min(12,Math.max(0,Math.round(v.meses)));const valor=Math.round(MIN/12*meses);
+         if(faltas.length)return `Pelos números informados, sem direito no calendário de 2026: ${faltas.join('; ')}.
+Também é preciso que o empregador tenha informado o vínculo corretamente no eSocial.`;
+         return `Você se encaixa: abono de ${brl(valor)} (${meses}/12 do salário mínimo de 2026).
+Prazo final de saque do calendário de 2026: 30/12/2026. Confira na Carteira de Trabalho Digital.`}},
+      {id:'mei',cat:'beneficios',catLabel:'Benefícios & MEI',titulo:'11. MEI: DAS mensal',desc:'Guia fixa mensal de 2026, conforme a atividade. Vence dia 20.',
+       campos:[['tipo','Sua atividade','select',['82.05|Comércio ou indústria — R$ 82,05','86.05|Serviços — R$ 86,05','87.05|Comércio e serviços — R$ 87,05','195.52|Caminhoneiro (comércio) — R$ 195,52','199.52|Caminhoneiro (serviços) — R$ 199,52','200.52|Caminhoneiro (os dois) — R$ 200,52']],['fat','Faturamento no ano até agora (R$)','number',30000],['meses','Meses de MEI neste ano','number',12]],
+       calc:v=>{const das=parseFloat(v.tipo);const teto=(110000/12)*Math.min(12,Math.max(1,v.meses));
+         return `DAS: ${brl(das)} por mês, ${brl(das*12)} no ano inteiro.
+Seu teto de faturamento para ${v.meses} mês(es) de atividade: ${brl(teto)}. Você informou ${brl(v.fat)}${v.fat>teto?' — passou do teto: procure um contador, pode haver desenquadramento e imposto retroativo.':`, ainda dentro do limite (sobram ${brl(teto-v.fat)}).`}
+Atrasar o DAS gera multa e juros e pode travar benefícios do INSS.`}},
+      {id:'autonomo',cat:'beneficios',catLabel:'Benefícios & MEI',titulo:'12. Autônomo: INSS',desc:'11% (plano simplificado) ou 20% (plano normal) sobre o valor declarado, entre o mínimo e o teto.',
+       campos:[['valor','Quanto você recebe no mês (R$)','number',3000],['plano','Plano','select',['0.11|Simplificado — 11%','0.20|Normal — 20%']]],
+       calc:v=>{const base=Math.min(TETO_INSS,Math.max(MIN,v.valor));const aliq=parseFloat(v.plano);
+         return `Base de contribuição: ${brl(base)}${v.valor<MIN?' (piso: um salário mínimo)':v.valor>TETO_INSS?' (teto do INSS de 2026)':''}.
+Guia mensal: ${brl(base*aliq)} (${Math.round(aliq*100)}%).
+${aliq===0.11?'No plano de 11% você se aposenta por idade, mas esse tempo não conta para aposentadoria por tempo de contribuição.':'No plano de 20% o tempo conta também para aposentadoria por tempo de contribuição.'}`}},
+      {id:'almoco',cat:'jornada',catLabel:'Jornada & Proteção',titulo:'13. Hora de almoço (intervalo)',desc:'Jornada acima de 6h: intervalo de 1 a 2 horas. De 4 a 6h: 15 minutos.',
+       campos:[['jornada','Sua jornada no dia (horas)','number',8],['feito','Intervalo que você realmente faz (minutos)','number',30],['sal','Salário mensal (R$, para valorar a falta)','number',2000]],
+       calc:v=>{const devido=v.jornada>6?60:v.jornada>4?15:0;const falta=Math.max(0,devido-v.feito);const hora=v.sal/220;
+         if(!devido)return `Jornada de ${v.jornada}h: a CLT não exige intervalo intrajornada, mas convenção coletiva pode exigir.`;
+         if(!falta)return `Você faz ${v.feito} minutos e o mínimo para jornada de ${v.jornada}h é ${devido}: intervalo em dia.`;
+         return `Faltam ${falta} minutos: para jornada de ${v.jornada}h, o intervalo mínimo é de ${devido} minutos e você faz ${v.feito}.
+O tempo suprimido deve ser pago com acréscimo de 50%: cerca de ${brl(hora*1.5*falta/60)} por dia, ou ${brl(hora*1.5*falta/60*22)} num mês de 22 dias.`}},
+      {id:'folga',cat:'jornada',catLabel:'Jornada & Proteção',titulo:'14. Folga semanal (descanso semanal)',desc:'Um dia de descanso por semana, de preferência no domingo.',
+       campos:[['seguidos','Dias seguidos sem folgar','number',7],['sal','Salário mensal (R$)','number',2000],['compensou','Trabalhou na folga e compensou outro dia?','select',['nao|Não compensei','sim|Compensei','nao-trabalhei|Não trabalhei na folga']]],
+       calc:v=>{const dia=v.sal/30;let r='';
+         r+=v.seguidos>6?`Você está há ${v.seguidos} dias sem folgar: passou do limite de 6 dias seguidos. A folga precisa cair até o 7º dia.
+`:`${v.seguidos} dia(s) seguidos: dentro do limite, desde que a folga caia até o 7º dia.
+`;
+         if(v.compensou==='nao')r+=`Trabalhou no dia de descanso sem compensar: esse dia vale em dobro, cerca de ${brl(dia*2)} (o dia + 100%).`;
+         else if(v.compensou==='sim')r+='Compensou em outro dia: sem pagamento em dobro, desde que a compensação seja na mesma semana.';
+         else r+=`Se um dia trabalhar na folga sem compensar, esse dia vale em dobro: cerca de ${brl(dia*2)}.`;
+         return r}},
+      {id:'licencas',cat:'jornada',catLabel:'Jornada & Proteção',titulo:'15. Licença-maternidade e paternidade',desc:'Mãe: 120 dias (180 na Empresa Cidadã). Pai: 5 dias em 2026 (20 na Empresa Cidadã); sobe para 10 dias em 2027.',
+       campos:[['quem','Quem vai tirar a licença?','select',['mae|Mãe','pai|Pai']],['data','Data do nascimento ou adoção','date',''],['cidada','A empresa é do Programa Empresa Cidadã?','select',['nao|Não / não sei','sim|Sim']]],
+       calc:v=>{if(!v.data)return 'Informe a data do nascimento ou da adoção para eu calcular o retorno.';
+         const ano=Number(v.data.slice(0,4));let dias;
+         if(v.quem==='mae')dias=v.cidada==='sim'?180:120;
+         else{dias=ano>=2029?20:ano===2028?15:ano===2027?10:5;if(v.cidada==='sim')dias+=15}
+         const fim=somaDias(v.data,dias-1);const volta=somaDias(v.data,dias);
+         return `Licença de ${dias} dias, contados de ${dataBR(new Date(v.data+'T12:00:00Z'))} até ${dataBR(fim)}.
+Retorno ao trabalho: ${dataBR(volta)}.
+${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis após o parto e comprove a atividade de paternidade responsável.':''}${v.quem==='mae'?'O salário-maternidade é pago pelo INSS (a empresa adianta e compensa).':''}`}},
+      {id:'estabilidade',cat:'jornada',catLabel:'Jornada & Proteção',titulo:'16. Estabilidade da gestante',desc:'Da confirmação da gravidez até 5 meses depois do parto, não pode haver demissão sem justa causa.',
+       campos:[['parto','Data do parto (ou prevista)','date',''],['demissao','Data da demissão, se já aconteceu','date','']],
+       calc:v=>{if(!v.parto)return 'Informe a data do parto (ou a prevista) para eu calcular até quando vai a estabilidade.';
+         const fim=somaMeses(v.parto,5);
+         let r=`Estabilidade até ${dataBR(fim)} (5 meses depois do parto).
+`;
+         if(v.demissao){const dem=new Date(v.demissao+'T12:00:00Z');
+           r+=dem<=fim?`A demissão em ${dataBR(dem)} caiu dentro da estabilidade: em regra, cabe reintegração ou indenização de todo o período. Procure o sindicato ou um advogado trabalhista — o prazo para reclamar é de até 2 anos depois do fim do contrato.`:`A demissão em ${dataBR(dem)} foi depois do fim da estabilidade (${dataBR(fim)}).`;}
+         else r+='Se a empresa demitir sem justa causa nesse período, cabe reintegração ou indenização. Guarde exames e comunicações por escrito.';
+         return r}},
+      ];
+      
+            let toolsCat = "todas";
+            let toolsQuery = "";
+            const toolsValores = {};
+            FERRAMENTAS.forEach(f => { toolsValores[f.id] = {}; f.campos.forEach(c => toolsValores[f.id][c[0]] = c[3]); });
+            function campoFerramenta(f, c) {
+              const nome = c[0], rotulo = c[1], tipo = c[2];
+              const atual = toolsValores[f.id][nome];
+              if (tipo === "select") {
+                return '<div class="field"><label>' + escHtml(rotulo) + '</label><select class="tool-field-input" data-fid="' + f.id + '" data-campo="' + nome + '">' +
+                  c[3].map(o => { const p = o.split("|"); return '<option value="' + escHtml(p[0]) + '"' + (String(atual) === p[0] ? " selected" : "") + '>' + escHtml(p[1]) + "</option>"; }).join("") + "</select></div>";
+              }
+              return '<div class="field"><label>' + escHtml(rotulo) + '</label><input type="' + tipo + '" class="tool-field-input" data-fid="' + f.id + '" data-campo="' + nome + '" value="' + escHtml(atual) + '"' + (tipo === "number" ? ' min="0" step="any"' : "") + "></div>";
+            }
+            function valoresFerramenta(f) {
+              const v = {};
+              f.campos.forEach(c => { const bruto = toolsValores[f.id][c[0]]; v[c[0]] = c[2] === "number" ? (parseFloat(String(bruto).replace(",", ".")) || 0) : bruto; });
+              return v;
+            }
+            function atualizarResultado(f) {
+              const el = $("tRes-" + f.id);
+              if (el) el.textContent = f.calc(valoresFerramenta(f));
+            }
+            function renderTools() {
+              const q = toolsQuery.trim().toLowerCase();
+              const lista = FERRAMENTAS.filter(f => {
+                if (toolsCat !== "todas" && f.cat !== toolsCat) return false;
+                if (q && !f.titulo.toLowerCase().includes(q) && !f.desc.toLowerCase().includes(q)) return false;
+                return true;
+              });
+              $("toolsGrid").innerHTML = lista.length
+                ? lista.map(f =>
+                    '<div class="tool-card">' +
+                      '<div class="tool-card-top"><span class="tool-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' +
+                      '<span class="tool-cat-tag">' + escHtml(f.catLabel) + "</span></div>" +
+                      "<h3>" + escHtml(f.titulo) + "</h3>" +
+                      '<p class="tool-rule">' + escHtml(f.desc) + "</p>" +
+                      f.campos.map(c => campoFerramenta(f, c)).join("") +
+                      '<div class="tool-result" id="tRes-' + f.id + '" aria-live="polite"></div>' +
+                    "</div>").join("")
+                : '<p style="grid-column:1/-1;color:var(--text-muted);padding:18px 0">Nenhuma ferramenta encontrada para esta busca.</p>';
+              lista.forEach(atualizarResultado);
+              $("toolsGrid").querySelectorAll(".tool-field-input").forEach(inp => {
+                const ouvir = () => {
+                  toolsValores[inp.dataset.fid][inp.dataset.campo] = inp.value;
+                  const f = FERRAMENTAS.find(x => x.id === inp.dataset.fid);
+                  if (f) atualizarResultado(f);
+                };
+                inp.addEventListener("input", ouvir);
+                inp.addEventListener("change", ouvir);
+              });
+            }
+            $("toolsSearch").addEventListener("input", e => { toolsQuery = e.target.value; renderTools(); });
+            $("toolsGlobalSal").addEventListener("input", e => {
+              const val = Math.max(0, parseFloat(e.target.value) || 0);
+              FERRAMENTAS.forEach(f => f.campos.forEach(c => { if (["sal","base"].includes(c[0])) toolsValores[f.id][c[0]] = val; }));
+              renderTools();
+            });
+            $("toolsCats").querySelectorAll(".cat-btn").forEach(btn => {
+              btn.addEventListener("click", () => {
+                toolsCat = btn.dataset.cat;
+                $("toolsCats").querySelectorAll(".cat-btn").forEach(b => b.classList.toggle("active", b === btn));
+                renderTools();
+              });
+            });
+      
+      /* Compartilhamento */
+      (function initShare() {
+        const url = location.href.split("#")[0];
+        const titulo = document.title;
+        $("shareWa").addEventListener("click", () => window.open("https://wa.me/?text=" + encodeURIComponent(titulo + " " + url), "_blank"));
+        $("btnCopySite").addEventListener("click", async () => {
+          if (await copiarTexto(url)) showToast("Link copiado para a área de transferência!");
+        });
+      })();
+
+      /* Inicialização imediata */
+      calcularRescisao();
+      conferirDescontos();
+      calcularContas();
+      renderTools();
+    })();
+  </script>
+</body>
+</html>
