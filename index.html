@@ -1661,13 +1661,16 @@ Plano de saúde 95,50</textarea>
           <span class="brand-name">Direitos<span>Claros</span></span>
         </a>
         <div class="footer-disclaimer">
-          Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a>
+          Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a><br>
+          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a>
         </div>
       </div>
 
       <div class="share-group">
         <button type="button" class="btn btn-secondary btn-sm" id="btnCopySite">Copiar link</button>
         <button type="button" id="shareWa" class="btn btn-secondary btn-sm">WhatsApp</button>
+        <button type="button" id="shareFb" class="btn btn-secondary btn-sm">Facebook</button>
+        <button type="button" id="shareX" class="btn btn-secondary btn-sm">X</button>
       </div>
     </div>
   </footer>
@@ -2407,6 +2410,8 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
         const url = location.href.split("#")[0];
         const titulo = document.title;
         $("shareWa").addEventListener("click", () => window.open("https://wa.me/?text=" + encodeURIComponent(titulo + " " + url), "_blank"));
+        $("shareFb").addEventListener("click", () => window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank"));
+        $("shareX").addEventListener("click", () => window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(titulo) + "&url=" + encodeURIComponent(url), "_blank"));
         $("btnCopySite").addEventListener("click", async () => {
           if (await copiarTexto(url)) showToast("Link copiado para a área de transferência!");
         });
