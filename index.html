@@ -1384,22 +1384,85 @@
     /* ==========================================================================
        @media print — DEMONSTRATIVO LIMPO EM PAPEL BRANCO
        ========================================================================== */
+    /* Cabeçalho que só existe no papel */
+    .print-head { display: none; }
+
     @media print {
-      body { background: #FFFFFF !important; color: #000000 !important; }
-      #scrollProgress, .ambient-bg, .site-header, .hero-badge, .trust-seals,
-      .tabs-shell, .action-row, .dropzone, .chips-row, .faq-section,
-      .site-footer, .floating-home-btn, .toast-container, button {
+      @page { margin: 14mm; }
+      html, body { background: #FFFFFF !important; color: #000000 !important; }
+      body { font-size: 12.5px; }
+      /* Fora do papel: hero/slogan inteiro, navegação, rodapé, guias/FAQ,
+         flutuante, avisos e toda ferramenta que não é a ativa */
+      #scrollProgress, .ambient-bg, .site-header, .hero, .tabs-shell,
+      .faq-section, .site-footer, .floating-home-btn, .toast-container,
+      .action-row, .dias-actions, .dropzone, .import-row, .chips-row,
+      .cat-filter-row, .tools-toolbar, #cmpOccDrop, .ocr-progress,
+      .tab-panel:not(.active), button {
         display: none !important;
       }
-      .container { max-width: none !important; padding: 0 !important; }
-      .panel-card, .kpi-hero, .verba-row, .bento-card, .tool-card, .kpi-box {
+      .print-head {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        border-bottom: 2px solid #14532D;
+        padding-bottom: 8px;
+        margin-bottom: 16px;
+      }
+      .print-head-brand { font-size: 17px; font-weight: 800; color: #14532D; }
+      .print-head-brand span { font-weight: 500; color: #000000; }
+      .print-head-meta { font-size: 11.5px; color: #334155; text-align: right; }
+      .container { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+      main.container { padding-top: 0 !important; }
+      /* Cartão grande pode fluir entre páginas (senão nasce página em branco);
+         pedaços pequenos não partem no meio */
+      .panel-card {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+        padding: 18px !important;
+        break-inside: auto;
+      }
+      .kpi-hero, .verba-row, .bento-card, .tool-card, .kpi-box,
+      .cc-cabecalho-grid > *, .dias-data-box, .dias-feriados li,
+      .toggle-row, .glossary-item, tr {
         background: #FFFFFF !important;
         border: 1px solid #CBD5E1 !important;
         box-shadow: none !important;
         color: #000000 !important;
         break-inside: avoid;
       }
-      .kpi-hero-val, .verba-val, .bento-card-val, .kpi-box-val { color: #000000 !important; }
+      .dias-card { break-inside: auto; }
+      /* Duas colunas viram uma no papel: grade fragmentada gera página em branco */
+      .two-col { display: block !important; }
+      .two-col > * + * { margin-top: 18px; }
+      h2, h3, h4 { break-after: avoid; }
+      thead { display: table-header-group; }
+      .data-table-wrap { overflow: visible !important; }
+      .kpi-hero-val, .verba-val, .bento-card-val, .kpi-box-val,
+      .section-h2, .section-desc, .field label, p, li, td, th, span, strong {
+        color: #000000 !important;
+      }
+      /* O que a pessoa preencheu aparece no papel */
+      input, select, textarea {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border: 1px solid #94A3B8 !important;
+        box-shadow: none !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      textarea { height: auto !important; overflow: visible !important; }
+      .cc-cabecalho-grid { grid-template-columns: 1fr 1fr !important; }
+      .cc-cabecalho .kpi-box-val { overflow-wrap: break-word; word-break: normal; }
+      input[type="checkbox"], input[type="radio"] {
+        accent-color: #14532D;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      a { color: #000000 !important; text-decoration: none !important; }
+      * { animation: none !important; transition: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1460,6 +1523,12 @@
   </header>
 
   <main class="container">
+    <!-- Cabeçalho só da impressão -->
+    <div class="print-head" aria-hidden="true">
+      <div class="print-head-brand">Direitos Claros <span>· direitosclaros.com.br</span></div>
+      <div class="print-head-meta"><span id="printTool">Rescisão &amp; Férias</span><br><span id="printDate"></span></div>
+    </div>
+
     <!-- HERO -->
     <section class="hero">
       <div class="hero-badge">GRÁTIS · SEM CADASTRO · NADA SAI DO APARELHO</div>
@@ -2127,6 +2196,17 @@ Plano de saúde 95,50</textarea>
         btn.appendChild(rip);
         setTimeout(() => rip.remove(), 520);
       });
+
+      /* Cabeçalho do papel: ferramenta ativa + data, atualizado a cada impressão */
+      function atualizarCabecalhoImpressao() {
+        const btn = document.querySelector(".tab-btn.active");
+        const ferramenta = btn ? btn.textContent.trim().replace(/\s+/g, " ") : "";
+        const elTool = $("printTool"), elDate = $("printDate");
+        if (elTool && ferramenta) elTool.textContent = ferramenta;
+        if (elDate) elDate.textContent = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+      }
+      window.addEventListener("beforeprint", atualizarCabecalhoImpressao);
+      atualizarCabecalhoImpressao();
 
       $("btnPrintTop").addEventListener("click", () => window.print());
 
