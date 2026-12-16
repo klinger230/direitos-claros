@@ -461,6 +461,7 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex: 0 0 auto;
       transition: color 0.2s ease;
     }
 
@@ -1269,7 +1270,7 @@
       .btn { min-height: 44px; height: auto; padding-top: 10px; padding-bottom: 10px; white-space: normal; text-align: center; }
       .btn-sm { min-height: 42px; }
       .action-row .btn { flex: 1 1 140px; }
-      .cat-btn { min-height: 40px; height: auto; padding-top: 8px; padding-bottom: 8px; }
+      .cat-btn { min-height: 44px; height: auto; padding-top: 8px; padding-bottom: 8px; }
       .example-chip { min-height: 40px; }
 
       .dropzone { padding: 22px 14px; }
@@ -1288,7 +1289,7 @@
       .bento-card-val { letter-spacing: -0.02em; overflow-wrap: anywhere; }
       #cmpOccDrop { max-width: 100%; }
       #cmpOccDrop button { min-height: 48px; }
-      #cmpOccDrop button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+      #cmpOccDrop button > span:first-child { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
       #cmpOccDrop button > span:last-child { flex-shrink: 0; }
 
       .faq-section { margin: 40px 0 34px; }
@@ -1802,7 +1803,7 @@ Plano de saúde 95,50</textarea>
         <div class="tools-toolbar">
           <div class="field" style="flex:1;min-width:220px">
             <label for="toolsSearch">Buscar ferramenta ou direito</label>
-            <input id="toolsSearch" type="text" placeholder="Ex: férias, periculosidade, MEI, gestante…">
+            <input id="toolsSearch" type="text" placeholder="Ex.: férias, MEI, gestante…">
           </div>
           <div class="field" style="width:220px">
             <label for="toolsGlobalSal">Salário base para todas (R$)</label>
