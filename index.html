@@ -2552,6 +2552,21 @@ Plano de saúde 95,50</textarea>
       const RE_CPF = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/;
       const RE_IDENTIFICACAO = /empresa|empregador|raz[aã]o\s*social|cnpj|\bcpf\b|admiss|matr[ií]cula|cargo|departamento|compet[êe]ncia|m[êe]s\s+de\s+refer|funcion[aá]rio|\bpis\b|ctps/i;
 
+      /* OCR às vezes lê o rótulo na mesma linha como resíduo no fim do
+         nome ("EMPRESA EXEMPLO LTDA CNP)"). Remove só esse sufixo de
+         rótulo (CNPJ/CNP/CPF e variantes com pontuação/parêntese); as
+         mesmas letras no meio de um nome legítimo ficam intactas. */
+      function limparNomeEmpresa(nome) {
+        let n = (nome || "").trim();
+        let anterior;
+        do {
+          anterior = n;
+          n = n.replace(/(?:\s+|\s*\(\s*)(?:cnpj|cnp|cpf|cpj|cnpi|c\.n\.p\.j\.?|c\.p\.f\.?)[\s:;|()[\].\-–—]*$/i, "")
+            .replace(/[\s:\-–—|]+$/, "").trim();
+        } while (n !== anterior);
+        return n;
+      }
+
       function extrairCabecalhoContracheque(txt) {
         const cab = {};
         const linhasTxt = txt.split("\n").map(l => l.trim()).filter(Boolean);
@@ -2566,7 +2581,7 @@ Plano de saúde 95,50</textarea>
         if (!cab.empresa) {
           for (const l of linhasTxt) {
             if (!RE_CNPJ.test(l)) continue;
-            const antes = l.split(/cnpj/i)[0].replace(/[\s:\-–—|]+$/, "").trim();
+            const antes = limparNomeEmpresa(l.split(/cnpj/i)[0]);
             if (antes && antes.length >= 3 && !/^\d/.test(antes)) { cab.empresa = antes; break; }
           }
         }
@@ -2591,13 +2606,13 @@ Plano de saúde 95,50</textarea>
         for (const l of linhasTxt) {
           const m = l.match(/^(empresa|empregador|raz[aã]o\s*social)\b\s*[:\-]?\s*(.*)$/i);
           if (!m) continue;
-          let nome = (m[2] || "").replace(RE_CNPJ, "").replace(RE_CPF, "")
-            .replace(/\bcnpj\b.*$/i, "").replace(/[\s:\-–—|]+$/, "").trim();
+          let nome = limparNomeEmpresa((m[2] || "").replace(RE_CNPJ, "").replace(RE_CPF, "")
+            .replace(/\bcnpj\b.*$/i, ""));
           if (!nome || /^\d/.test(nome)) continue;
           /* Com separador (Empresa: ACME) vale o nome; sem separador
              (Empresa Exemplo) vale a linha inteira, do jeito que está
              no papel. */
-          cab.empresa = /[:\-]/.test(l.slice(m[1].length, m[1].length + 3)) ? nome : l.replace(RE_CNPJ, "").replace(/\bcnpj\b.*$/i, "").replace(/[\s:\-–—|]+$/, "").trim();
+          cab.empresa = limparNomeEmpresa(/[:\-]/.test(l.slice(m[1].length, m[1].length + 3)) ? nome : l.replace(RE_CNPJ, "").replace(/\bcnpj\b.*$/i, ""));
           break;
         }
         return cab;
