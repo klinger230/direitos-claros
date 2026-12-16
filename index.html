@@ -937,6 +937,16 @@
     .trad-print-aviso .trad-print-hint { margin-top: 10px; }
     /* Aviso que só existe no papel, embaixo da tradução impressa */
     .trad-print-note { display: none; }
+    /* CPF ou CNPJ 2027: contagem, exemplos e ações do comparador */
+    .cmp-countdown { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; background:var(--primary-soft,#ECFDF5); border:1px solid #A7F3D0; border-radius:14px; padding:14px 16px; margin:0 0 16px; }
+    .cmp-countdown strong { font-size:17px; }
+    .cmp-examples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr)); gap:10px; margin:10px 0 4px; }
+    .cmp-example-btn { min-height:56px; padding:10px 12px; border-radius:14px; border:1px solid #A7F3D0; background:#fff; color:inherit; font:inherit; font-weight:700; cursor:pointer; text-align:left; }
+    .cmp-example-btn small { display:block; font-weight:600; color:var(--text-muted); margin-top:2px; }
+    .cmp-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    .cmp-actions .btn { flex:1 1 220px; min-height:52px; }
+    .cmp-share-status { font-size:13.5px; color:var(--text-muted); margin-top:8px; min-height:1.2em; }
+    #cmpPlanoPrint { display:none; }
 
     /* ==========================================================================
        ABA 4: CONTAS DO TRABALHADOR (BENTO DASHBOARD)
@@ -1480,6 +1490,14 @@
          para levar a carta original junto. Fora: coluna de entrada
          inteira (exemplos, importar/fotografar, caixa editável crua),
          título/descrição e botões. */
+      body.print-cpfcnpj .tab-panel:not(#panel-cpfcnpj) { display: none !important; }
+      body.print-cpfcnpj #panel-cpfcnpj { display: block !important; }
+      body.print-cpfcnpj #panel-cpfcnpj .panel-card > *:not(#cmpPlanoPrint) { display: none !important; }
+      body.print-cpfcnpj #cmpPlanoPrint { display: block !important; color:#000 !important; line-height:1.6; }
+      body.print-cpfcnpj #cmpPlanoPrint table { width:100%; border-collapse:collapse; margin:12px 0; }
+      body.print-cpfcnpj #cmpPlanoPrint th, body.print-cpfcnpj #cmpPlanoPrint td { border:1px solid #94A3B8; padding:8px 10px; text-align:left; }
+      body.print-cpfcnpj #cmpPlanoPrint .cmp-plano-aviso { border:1px solid #94A3B8; border-radius:8px; padding:12px 14px; margin-top:16px; break-inside:avoid; }
+      .cmp-countdown, .cmp-examples, .cmp-actions, .cmp-share-status { display:none !important; }
       body.print-tradutor .tab-panel:not(#panel-tradutor) { display: none !important; }
       body.print-tradutor #panel-tradutor { display: block !important; }
       body.print-tradutor #panel-tradutor .trad-input-col,
@@ -2024,6 +2042,10 @@ Plano de saúde 95,50</textarea>
       <div class="panel-card">
         <h2 class="section-h2">CPF ou CNPJ em 2027? Compare antes de decidir</h2>
         <p class="section-desc">A partir de 2027, quem trabalha por conta própria de forma habitual pode virar contribuinte do IBS/CBS e precisar do chamado CNPJ técnico. Compare a estimativa mensal em cada caminho e veja por que se regularizar pode sair bem mais barato. Estimativa educativa, não substitui contador.</p>
+        <div class="cmp-countdown" id="cmpCountdown" role="status"></div>
+        <h3 style="margin:4px 0 0">Veja um exemplo pronto</h3>
+        <p class="section-desc" style="margin-top:4px">Toque numa profissão: preenchemos um faturamento de exemplo (você pode mudar depois) e mostramos a comparação sem digitar nada.</p>
+        <div class="cmp-examples" id="cmpExamples"></div>
         <div class="tools-toolbar">
           <div class="field" style="flex:1;min-width:220px"><label for="cmpFat">Quanto você fatura por mês? (R$)</label><input id="cmpFat" type="number" min="0" step="100" value="7000"></div>
           <div class="field" style="width:240px"><label for="cmpMei">Sua ocupação está na lista do MEI?</label><select id="cmpMei"><option value="sim" selected>Sim</option><option value="nao">Não / não sei</option></select></div>
@@ -2031,6 +2053,13 @@ Plano de saúde 95,50</textarea>
         </div>
         <div id="cmpOut" class="tools-grid"></div>
         <p class="section-desc" id="cmpVerdict" style="margin-top:12px"></p>
+        <div class="cmp-actions">
+          <button type="button" class="btn btn-primary" id="btnCmpWhats">Compartilhar no WhatsApp</button>
+          <button type="button" class="btn btn-secondary" id="btnCmpCopy">Copiar resultado</button>
+          <button type="button" class="btn btn-secondary" id="btnCmpPrint">Imprimir plano de regularização</button>
+        </div>
+        <p class="cmp-share-status" id="cmpShareStatus" role="status"></p>
+        <div id="cmpPlanoPrint" aria-hidden="true"></div>
         <div style="margin-top:18px;line-height:1.7">
           <h3>Explicando tudo, sem juridiquês</h3>
           <p><strong>O que muda em 2027?</strong> A reforma tributária criou dois impostos novos sobre consumo: a <strong>CBS</strong> (federal) e o <strong>IBS</strong> (estados e municípios). Quem vende produto ou presta serviço por conta própria, de forma habitual ou profissional, passa a ser contribuinte desses impostos — mesmo sendo pessoa física, mesmo recebendo no Pix do CPF.</p>
@@ -2061,6 +2090,7 @@ Plano de saúde 95,50</textarea>
     <script>
     (function(){
       const fmt=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+      let ultimoCmp=null;
       function calc(){
         const fat=Math.max(0,parseFloat(document.getElementById("cmpFat").value)||0);
         const mei=document.getElementById("cmpMei").value==="sim";
@@ -2085,6 +2115,7 @@ Plano de saúde 95,50</textarea>
         const vals=cards.map(c=>c[1]).filter(v=>v!==null);
         const min=Math.min(...vals),max=Math.max(...vals);
         document.getElementById("cmpOut").innerHTML=cards.map(c=>'<div class="tool-card"><h3>'+c[0]+(c[1]===min?' · MENOR CUSTO':c[1]===max&&vals.length>1?' · MAIOR CUSTO':'')+'</h3><p style="font-size:1.4em;font-weight:700">'+(c[1]===null?"Não se aplica":fmt(c[1])+" /mês")+'</p><p>'+c[2]+'</p></div>').join("");
+        ultimoCmp={fat:fat,ano:ano,mei:mei,red:red,cards:cards,min:min,verdict:meiOk?("Regularizar como MEI custaria cerca de "+fmt(tecnico-meiVal)+" a menos por mês que ficar no CPF/CNPJ técnico neste exemplo."):("Neste exemplo, a empresa no Simples custaria cerca de "+fmt(tecnico-simples)+" a menos por mês que o CNPJ técnico. Confira com um contador antes de abrir.")};
         document.getElementById("cmpVerdict").textContent=meiOk?("Regularizar como MEI custaria cerca de "+fmt(tecnico-meiVal)+" a menos por mês que ficar no CPF/CNPJ técnico neste exemplo."):("Neste exemplo, a empresa no Simples custaria cerca de "+fmt(tecnico-simples)+" a menos por mês que o CNPJ técnico. Confira com um contador antes de abrir.");
       }
       ["cmpFat","cmpMei","cmpRed"].forEach(id=>document.getElementById(id).addEventListener("input",calc));
@@ -2109,6 +2140,84 @@ Plano de saúde 95,50</textarea>
         else out.textContent="Não achei nas 471 ocupações oficiais do MEI. Tente outra palavra ou confira no Portal do Empreendedor.";
       });
       const _calc=calc;calc=function(){_calc();const fat=Math.max(0,parseFloat(document.getElementById("cmpFat").value)||0);const imp=fat*0.105;document.getElementById("cmpMultaOut").textContent="Só de IBS/CBS seriam "+fmt(imp)+"/mês não recolhidos. Em 12 meses: "+fmt(imp*12)+", com multa estimada entre "+fmt(imp*12*0.75)+" e "+fmt(imp*12*1.5)+", fora juros e outras multas.";};
+      /* Contagem regressiva para 01/01/2027 (data do aparelho) */
+      (function(){
+        const hoje=new Date();const inicioHoje=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate());
+        const alvo=new Date(2027,0,1);const dias=Math.round((alvo-inicioHoje)/86400000);
+        const el=document.getElementById("cmpCountdown");
+        if(dias>1)el.innerHTML="<strong>Faltam "+dias+" dias</strong><span>para 1º de janeiro de 2027, quando a nova regra começa a valer. Dá tempo de se regularizar com calma.</span>";
+        else if(dias===1)el.innerHTML="<strong>Falta 1 dia</strong><span>para 1º de janeiro de 2027, quando a nova regra começa a valer.</span>";
+        else el.innerHTML="<strong>A nova regra já está valendo</strong><span>desde 1º de janeiro de 2027. Compare os caminhos abaixo e regularize do jeito mais barato para o seu caso.</span>";
+      })();
+      /* Exemplos prontos por profissão (ocupações da lista oficial do MEI) */
+      const CMP_EXEMPLOS=[
+        ["Jardineiro(a)","8130-3/00",4500,"Jardineiro"],
+        ["Diarista","9700-5/00",3000,"Diarista / faxineira"],
+        ["Motoboy","5320-2/02",4000,"Entregador / motoboy"],
+        ["Cabeleireiro(a)","9602-5/01",5000,"Cabeleireiro(a)"],
+        ["Pedreiro","4399-1/03",6000,"Pedreiro"],
+        ["Manicure/pedicure","9602-5/01",2500,"Manicure / pedicure"]
+      ];
+      const cmpExBox=document.getElementById("cmpExamples");
+      CMP_EXEMPLOS.forEach(function(ex){
+        const b=document.createElement("button");b.type="button";b.className="cmp-example-btn";
+        b.innerHTML=ex[3]+"<small>Exemplo: fatura "+fmt(ex[2])+"/mês</small>";
+        b.addEventListener("click",function(){
+          document.getElementById("cmpFat").value=ex[2];
+          document.getElementById("cmpMei").value="sim";
+          document.getElementById("cmpRed").value="0";
+          occInput.value=ex[0];occDrop.style.display="none";
+          document.getElementById("cmpOccOut").innerHTML="✅ Exemplo: "+ex[0]+" está na lista oficial do MEI — CNAE "+ex[1]+". Faturamento de exemplo, mude para o seu valor real.";
+          calc();
+          document.getElementById("cmpOut").scrollIntoView({behavior:"smooth",block:"nearest"});
+        });
+        cmpExBox.appendChild(b);
+      });
+      /* Texto do resultado para compartilhar/copiar/imprimir */
+      function cmpTextoResultado(){
+        if(!ultimoCmp)calc();
+        const u=ultimoCmp;const occ=occInput.value.trim();
+        const linhas=u.cards.map(function(c){return "• "+c[0]+": "+(c[1]===null?"não se aplica":fmt(c[1])+"/mês")+(c[1]===u.min?" (menor custo)":"");});
+        return "CPF ou CNPJ em 2027? Fiz a comparação no Direitos Claros.\n"+
+          "Faturamento: "+fmt(u.fat)+"/mês ("+fmt(u.ano)+"/ano)"+(occ?"\nOcupação: "+occ:"")+"\n"+
+          linhas.join("\n")+"\n"+u.verdict+"\n"+
+          "Estimativa educativa, não substitui contador. Compare o seu caso grátis: https://direitosclaros.com.br/cpf-ou-cnpj-2027/";
+      }
+      document.getElementById("btnCmpWhats").addEventListener("click",function(){
+        window.open("https://wa.me/?text="+encodeURIComponent(cmpTextoResultado()),"_blank","noopener");
+      });
+      document.getElementById("btnCmpCopy").addEventListener("click",function(){
+        const st=document.getElementById("cmpShareStatus");const txt=cmpTextoResultado();
+        function ok(){st.textContent="Resultado copiado. Cole onde quiser compartilhar.";}
+        function falha(){st.textContent="Não consegui copiar automaticamente neste aparelho. Use o botão do WhatsApp ou selecione o texto da comparação.";}
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(falha);}
+        else{const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")?ok():falha();}catch(e){falha();}ta.remove();}
+      });
+      /* Plano imprimível: só comparativo + passo a passo + aviso */
+      document.getElementById("btnCmpPrint").addEventListener("click",function(){
+        if(!ultimoCmp)calc();
+        const u=ultimoCmp;const occ=occInput.value.trim();
+        const esc=function(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");};
+        document.getElementById("cmpPlanoPrint").innerHTML=
+          "<h2>Plano de regularização — CPF ou CNPJ em 2027</h2>"+
+          "<p>Faturamento informado: <strong>"+fmt(u.fat)+"/mês</strong> ("+fmt(u.ano)+"/ano)"+(occ?" · Ocupação: <strong>"+esc(occ)+"</strong>":"")+"</p>"+
+          "<table><tr><th>Caminho</th><th>Custo estimado</th><th>Observação</th></tr>"+
+          u.cards.map(function(c){return "<tr><td><strong>"+c[0]+"</strong>"+(c[1]===u.min?" (menor custo)":"")+"</td><td>"+(c[1]===null?"Não se aplica":fmt(c[1])+" /mês")+"</td><td>"+esc(c[2])+"</td></tr>";}).join("")+
+          "</table><p><strong>"+esc(u.verdict)+"</strong></p>"+
+          "<h3>Passo a passo para se regularizar</h3><ol>"+
+          "<li>Confira se sua ocupação cabe no MEI e se o faturamento fica até R$ 110 mil/ano.</li>"+
+          "<li>Se couber: abra o MEI grátis no Portal do Empreendedor — https://www.gov.br/empresas-e-negocios/pt-br/empreendedor — com conta gov.br prata ou ouro. Nunca pague site que cobra pela abertura.</li>"+
+          "<li>Pague o DAS todo mês e emita nota quando o cliente for empresa.</li>"+
+          "<li>Se não couber no MEI: procure um contador para abrir empresa no Simples e comparar os anexos.</li>"+
+          "<li>Se for ficar como autônomo: faça a inscrição do CNPJ técnico no Portal de Serviços da Receita Federal a partir de 2027 e recolha IBS/CBS todo mês.</li></ol>"+
+          "<div class='cmp-plano-aviso'><strong>Atenção:</strong> isto é uma estimativa educativa com os valores de referência do Direitos Claros (direitosclaros.com.br/cpf-ou-cnpj-2027/). A regra pode mudar: confira a regra vigente e o seu caso com um contador antes de abrir qualquer coisa. Leve esta folha para a conversa.</div>";
+        document.body.classList.add("print-cpfcnpj");
+        const elTool=document.getElementById("printTool"),elDate=document.getElementById("printDate");
+        if(elTool)elTool.textContent="Plano de regularização — CPF ou CNPJ em 2027";
+        if(elDate)elDate.textContent=new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+        window.print();
+      });
+      window.addEventListener("afterprint",function(){document.body.classList.remove("print-cpfcnpj");});
       calc();
     })();
     </script>
@@ -2312,7 +2421,8 @@ Plano de saúde 95,50</textarea>
         "print-dias": "Calculadora de dias",
         "print-ambos": "Demonstrativo e calculadora de dias",
         "print-contracheque": "Conferência de contracheque",
-        "print-tradutor": "Carta traduzida para português claro"
+        "print-tradutor": "Carta traduzida para português claro",
+        "print-cpfcnpj": "Plano de regularização — CPF ou CNPJ em 2027"
       };
       function atualizarCabecalhoImpressao() {
         const escopo = Object.keys(ESCOPOS_IMPRESSAO).find(c => document.body.classList.contains(c));
