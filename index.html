@@ -3549,57 +3549,193 @@ Plano de saúde 95,50</textarea>
          ABA 3: TRADUTOR DE CARTAS (BANCO E GOVERNO)
          ====================================================================== */
       const DICIONARIO = {
-        "descontos compulsórios": "descontos obrigatórios por lei",
+        "ações de execução de título extrajudicial": "processos de cobrança na Justiça usando documentos que já permitem cobrar a dívida",
+        "ação de execução de título extrajudicial": "processo de cobrança na Justiça usando um documento que já permite cobrar a dívida",
+        "execução de título extrajudicial": "cobrança na Justiça usando um documento que já permite cobrar a dívida",
+        "título executivo extrajudicial": "documento que permite cobrança rápida na Justiça",
+        "títulos executivos extrajudiciais": "documentos que permitem cobrança rápida na Justiça",
+        "notificações extrajudiciais": "avisos formais fora da Justiça",
         "notificação extrajudicial": "aviso formal fora da Justiça",
-        "juros moratórios": "juros cobrados pelo atraso",
+        "descontos compulsórios": "descontos obrigatórios por lei",
+        "desconto compulsório": "desconto obrigatório por lei",
+        "constituição em mora": "formalização de que o pagamento está atrasado",
+        "constituídas em mora": "consideradas oficialmente em atraso",
+        "constituídos em mora": "considerados oficialmente em atraso",
+        "constituída em mora": "considerada oficialmente em atraso",
+        "constituído em mora": "considerado oficialmente em atraso",
+        "encargos decorrentes da mora": "taxas e juros extras por causa do atraso",
+        "penhora de bens e valores": "bloqueio de bens e valores para pagar a dívida",
+        "cláusulas contratuais": "regras do contrato",
+        "cláusula contratual": "regra do contrato",
+        "prestação inadimplida": "parcela atrasada",
+        "honorários advocatícios": "pagamento dos advogados",
+        "custas processuais": "custos do processo na Justiça",
+        "vencimento antecipado": "cobrança de todas as parcelas antes do prazo",
         "verbas rescisórias": "valores pagos no fim do contrato",
+        "verba rescisória": "valor pago no fim do contrato",
+        "retenções na fonte": "impostos descontados direto antes de cair na conta",
         "retenção na fonte": "imposto descontado direto antes de cair na conta",
+        "parcelas vincendas": "parcelas que ainda vão vencer",
+        "parcelas vencidas": "parcelas já atrasadas",
         "parcela vincenda": "parcela que ainda vai vencer",
         "parcela vencida": "parcela já atrasada",
+        "ações de execução": "processos de cobrança na Justiça",
+        "ação de execução": "processo de cobrança na Justiça",
+        "títulos executivos": "documentos que permitem cobrança rápida na Justiça",
         "título executivo": "documento que permite cobrança rápida na Justiça",
+        "saneamento cadastral": "regularização do cadastro e do nome",
+        "data de vencimento": "data limite para pagar",
+        "multas moratórias": "multas por atraso",
+        "multa moratória": "multa por atraso",
+        "taxa moratória": "taxa cobrada pelo atraso",
+        "juros moratórios": "juros por atraso",
+        "juros moratório": "juros por atraso",
+        "juros de mora": "juros por atraso",
+        "saldos devedores": "valores que ainda faltam pagar",
         "saldo devedor": "valor que ainda falta pagar",
+        "débitos vencidos": "dívidas já atrasadas",
+        "débito vencido": "dívida já atrasada",
+        "tutela antecipada": "proteção rápida e provisória decidida pelo juiz",
+        "inadimplemento": "falta de pagamento",
+        "adimplemento": "pagamento ou cumprimento da obrigação",
+        "inadimplências": "dívidas atrasadas",
         "inadimplência": "dívida atrasada",
-        "saneamento": "limpeza do nome",
+        "inadimplentes": "quem está com dívidas atrasadas",
+        "inadimplente": "quem está com dívida atrasada",
+        "saneamento": "regularização ou correção",
         "ônus": "custo ou responsabilidade",
+        "vigências": "tempos em que valem",
         "vigência": "tempo em que vale",
+        "rescisões": "fins de contrato",
         "rescisão": "fim do contrato",
+        "rescisórias": "relacionadas ao fim do contrato",
+        "rescisória": "relacionada ao fim do contrato",
+        "homologações": "conferências oficiais",
         "homologação": "conferência oficial",
+        "homologadas": "conferidas oficialmente",
+        "homologados": "conferidos oficialmente",
+        "homologada": "conferida oficialmente",
+        "homologado": "conferido oficialmente",
         "proventos": "o que você recebe",
+        "provento": "valor que você recebe",
+        "moratória": "suspensão temporária do pagamento, quando concedida",
+        "moratório": "relacionado ao atraso no pagamento",
         "mora": "atraso no pagamento",
         "encargos": "taxas e juros extras",
+        "encargo": "taxa ou juro extra",
+        "anuências": "autorizações por escrito",
         "anuência": "autorização por escrito",
+        "quitações": "pagamentos totais das dívidas",
         "quitação": "pagamento total da dívida",
+        "quitadas": "pagas totalmente",
+        "quitados": "pagos totalmente",
+        "quitada": "paga totalmente",
+        "quitado": "pago totalmente",
+        "liquidações": "pagamentos finais",
         "liquidação": "pagamento final",
-        "deferido": "aprovado / aceito",
+        "liquidadas": "pagas por completo",
+        "liquidados": "pagos por completo",
+        "liquidada": "paga por completo",
+        "liquidado": "pago por completo",
+        "indeferidas": "negadas / recusadas",
+        "indeferidos": "negados / recusados",
+        "indeferida": "negada / recusada",
         "indeferido": "negado / recusado",
-        "exigência": "documento ou passo que falta enviar",
+        "deferidas": "aprovadas / aceitas",
+        "deferidos": "aprovados / aceitos",
+        "deferida": "aprovada / aceita",
+        "deferido": "aprovado / aceito",
+        "exigências": "pendências que faltam cumprir",
+        "exigência": "pendência que falta cumprir",
+        "impugnações": "contestações / discordâncias formais",
         "impugnação": "contestação / discordância formal",
+        "impugnadas": "contestadas formalmente",
+        "impugnados": "contestados formalmente",
+        "impugnada": "contestada formalmente",
+        "impugnado": "contestado formalmente",
+        "penhoras": "bloqueios de bens ou dinheiro para pagar dívidas",
         "penhora": "bloqueio de bens ou dinheiro para pagar dívida",
+        "penhoradas": "bloqueadas para pagar dívida",
+        "penhorados": "bloqueados para pagar dívida",
+        "penhorada": "bloqueada para pagar dívida",
+        "penhorado": "bloqueado para pagar dívida",
+        "negativações": "colocações do nome no SPC/Serasa",
         "negativação": "colocar o nome no SPC/Serasa",
+        "negativadas": "com o nome no SPC/Serasa",
+        "negativados": "com o nome no SPC/Serasa",
+        "negativada": "com o nome no SPC/Serasa",
+        "negativado": "com o nome no SPC/Serasa",
+        "alíquotas": "percentuais cobrados",
         "alíquota": "percentual cobrado",
+        "glosas": "cortes ou recusas de valores",
         "glosa": "corte ou recusa de um valor",
+        "beneficiárias": "quem recebe o dinheiro ou benefício",
+        "beneficiários": "quem recebe o dinheiro ou benefício",
+        "beneficiária": "quem recebe o dinheiro ou benefício",
         "beneficiário": "quem recebe o dinheiro ou benefício",
+        "compulsórias": "obrigatórias por lei",
+        "compulsórios": "obrigatórios por lei",
+        "compulsória": "obrigatória por lei",
         "compulsório": "obrigatório por lei",
+        "dilações": "aumentos do prazo",
         "dilação": "aumento do prazo",
+        "pecuniárias": "em dinheiro",
+        "pecuniários": "em dinheiro",
+        "pecuniária": "em dinheiro",
         "pecuniário": "em dinheiro",
+        "sub-rogações": "trocas de quem tem o direito de cobrar",
         "sub-rogação": "troca de quem tem o direito de cobrar",
+        "sub-rogadas": "que passaram a ter o direito de cobrar",
+        "sub-rogados": "que passaram a ter o direito de cobrar",
+        "sub-rogada": "que passou a ter o direito de cobrar",
+        "sub-rogado": "que passou a ter o direito de cobrar",
+        "hipossuficientes": "pessoas com menos recursos financeiros",
         "hipossuficiente": "pessoa com menos recursos financeiros",
+        "preclusões": "perdas do prazo para reclamar",
         "preclusão": "perda do prazo para reclamar",
+        "cônjuges": "esposos ou esposas",
         "cônjuge": "esposo ou esposa",
+        "genitores": "pais ou mães",
+        "genitoras": "mães",
+        "genitora": "mãe",
         "genitor": "pai ou mãe",
-        "adimplemento": "pagamento em dia",
-        "moratória": "adiamento do prazo de pagamento",
+        "ressarcimentos": "devoluções do dinheiro",
         "ressarcimento": "devolução do dinheiro",
-        "inadimplente": "quem está com dívida atrasada",
+        "remunerações": "o que você ganha",
         "remuneração": "o que você ganha",
         "vencimento": "data de pagar",
+        "vincendas": "que ainda vão vencer",
+        "vincenda": "que ainda vai vencer",
+        "vencidas": "já atrasadas",
+        "vencida": "já atrasada",
+        "prorrogações": "adiamentos do prazo",
         "prorrogação": "adiamento do prazo",
+        "cláusulas": "regras do contrato",
         "cláusula": "regra do contrato",
+        "ajuizamento": "entrada do processo na Justiça",
+        "ajuizadas": "levadas à Justiça",
+        "ajuizados": "levados à Justiça",
+        "ajuizada": "levada à Justiça",
+        "ajuizado": "levado à Justiça",
+        "ajuizou": "entrou na Justiça",
         "ajuizar": "entrar na Justiça",
+        "inexequíveis": "que não podem ser cobrados na Justiça",
+        "inexequível": "que não pode ser cobrado na Justiça",
+        "exequíveis": "que podem ser cobrados na Justiça",
         "exequível": "que pode ser cobrado na Justiça",
+        "insolvências": "situações de não ter como pagar as dívidas",
         "insolvência": "não ter como pagar as dívidas",
+        "insolventes": "sem condições de pagar as dívidas",
+        "insolvente": "sem condições de pagar as dívidas",
+        "prescrições": "prazos que apagam o direito de cobrar",
         "prescrição": "prazo que apaga o direito de cobrar",
-        "tutela": "proteção decidida pelo juiz",
+        "prescritas": "com o prazo de cobrança encerrado",
+        "prescritos": "com o prazo de cobrança encerrado",
+        "prescrita": "com o prazo de cobrança encerrado",
+        "prescrito": "com o prazo de cobrança encerrado",
+        "tutelas": "proteções determinadas pela Justiça",
+        "tutela": "proteção determinada pela Justiça",
+        "liminares": "decisões rápidas e provisórias do juiz",
         "liminar": "decisão rápida e provisória do juiz"
       };
 
@@ -3621,28 +3757,51 @@ Plano de saúde 95,50</textarea>
           return;
         }
 
-        const chaves = Object.keys(DICIONARIO).sort((a, b) => b.length - a.length);
-        const encontrados = new Map();
-        let textoLimpo = original;
-        let html = escHtml(original);
-
-        /* Casa o termo mesmo se a foto/PDF perdeu os acentos */
+        /* Uma passada só, do termo mais longo para o mais curto e com
+           fronteira de palavra: "mora" não casa dentro de "moratória",
+           "adimplemento" não casa dentro de "inadimplemento" e o texto já
+           traduzido nunca é traduzido de novo. Também casa sem acentos,
+           para foto/PDF que perderam a acentuação. */
+        const normalizarTermo = texto => texto
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase().replace(/[\u2010-\u2015]/g, "-")
+          .replace(/\s+/g, " ").trim();
         const semAcento = { "a":"[aáàâã]", "e":"[eéê]", "i":"[ií]", "o":"[oóôõ]", "u":"[uú]", "c":"[cç]" };
-        const termoRx = termo => new RegExp(
-          termo.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-            .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-            .replace(/[aeiouc]/g, ch => semAcento[ch]), "gi");
+        const padraoTermo = termo => normalizarTermo(termo).split("").map(ch => {
+          if (ch === " ") return "\\s+";
+          if (ch === "-") return "[-\\u2010-\\u2015]";
+          if (semAcento[ch]) return semAcento[ch];
+          return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }).join("");
+        const chaves = Object.keys(DICIONARIO)
+          .sort((a, b) => normalizarTermo(b).length - normalizarTermo(a).length || b.length - a.length);
+        const porTermoNormalizado = new Map(chaves.map(termo => [normalizarTermo(termo), termo]));
+        const rx = new RegExp(
+          "(?<![\\p{L}\\p{N}_])(?:" + chaves.map(padraoTermo).join("|") + ")(?![\\p{L}\\p{N}_])",
+          "giu"
+        );
 
-        chaves.forEach(termo => {
-          const rx = termoRx(termo);
-          if (rx.test(original)) {
-            encontrados.set(termo, DICIONARIO[termo]);
-            textoLimpo = textoLimpo.replace(rx, DICIONARIO[termo]);
-            html = html.replace(rx, match =>
-              '<mark class="term-mark" title="Termo original: ' + escHtml(match) + '">' + escHtml(DICIONARIO[termo]) + "</mark>"
-            );
+        const encontrados = new Map();
+        let textoLimpo = "";
+        let html = "";
+        let ultimoIndice = 0;
+        let match;
+        while ((match = rx.exec(original)) !== null) {
+          const termo = porTermoNormalizado.get(normalizarTermo(match[0]));
+          if (!termo) continue;
+          let traducao = DICIONARIO[termo];
+          if (/^\p{Lu}/u.test(match[0])) {
+            traducao = traducao.charAt(0).toUpperCase() + traducao.slice(1);
           }
-        });
+          encontrados.set(termo, DICIONARIO[termo]);
+          textoLimpo += original.slice(ultimoIndice, match.index) + traducao;
+          html += escHtml(original.slice(ultimoIndice, match.index)) +
+            '<mark class="term-mark" title="Termo original: ' + escHtml(match[0]) + '">' +
+            escHtml(traducao) + "</mark>";
+          ultimoIndice = match.index + match[0].length;
+        }
+        textoLimpo += original.slice(ultimoIndice);
+        html += escHtml(original.slice(ultimoIndice));
 
         ultimaTraducaoTexto = textoLimpo;
         $("tradOutput").innerHTML = html;
