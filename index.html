@@ -1761,11 +1761,17 @@
               <label for="resTipo">Tipo de desligamento</label>
               <select id="resTipo">
                 <option value="sem_justa">Demissão sem justa causa</option>
+                <option value="indireta">Rescisão indireta (CLT art. 483)</option>
                 <option value="pedido">Pedido de demissão</option>
                 <option value="acordo">Acordo comum (CLT art. 484-A)</option>
                 <option value="justa">Demissão por justa causa</option>
               </select>
             </div>
+          </div>
+
+          <div class="alert-box" id="resIndiretaInfo" hidden style="margin:14px 0">
+            <strong>Rescisão indireta (art. 483 da CLT):</strong> é quando <strong>você</strong> pede o fim do contrato porque a empresa cometeu falta grave — por exemplo, salário atrasado, FGTS não depositado, assédio ou humilhação, trabalho com risco grave sem proteção, ou descumprimento do contrato. Se for reconhecida, você recebe <strong>como se tivesse sido demitido sem justa causa</strong>: saldo de salário, aviso prévio indenizado, 13º proporcional, férias vencidas e proporcionais + 1/3, saque do FGTS com multa de 40% e seguro-desemprego, se preencher os requisitos.<br><br>
+            <strong>Atenção:</strong> normalmente a rescisão indireta precisa ser <strong>reconhecida pela Justiça do Trabalho</strong> — não é só sair e cobrar. Guarde provas (holerites, extrato do FGTS, mensagens, testemunhas) e procure um advogado, a Defensoria Pública ou o sindicato <strong>antes</strong> de parar de trabalhar: se não for reconhecida, a saída pode ser tratada como pedido de demissão ou abandono, e você perde parte dos direitos. Esta conta é uma estimativa, sem promessa de resultado.
           </div>
 
           <div class="toggle-list">
@@ -1799,6 +1805,9 @@
           </div>
 
           <div class="verba-list" id="resLista"></div>
+          <div class="alert-box" id="resIndiretaAviso" hidden style="margin-top:14px">
+            <strong>Tipo: rescisão indireta (art. 483 da CLT)</strong> — valores calculados como demissão sem justa causa, <strong>se</strong> a falta grave do empregador for reconhecida, normalmente pela Justiça do Trabalho. Não é só sair e cobrar: guarde provas e procure advogado, Defensoria Pública ou sindicato antes de parar de trabalhar. Se não for reconhecida, pode virar pedido de demissão/abandono. Estimativa sem promessa de resultado.
+          </div>
 
           <div class="action-row">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRescisao">Copiar resumo</button>
@@ -2745,9 +2754,13 @@ Plano de saúde 95,50</textarea>
         const mesesProp = meses % 12 || 12;
 
         const saldoSal = (sal / 30) * dias;
+        const comoSemJusta = tipo === "sem_justa" || tipo === "indireta";
+        $("resIndiretaInfo").hidden = tipo !== "indireta";
+        $("resIndiretaAviso").hidden = tipo !== "indireta";
+
         let avisoVal = 0;
         if (avisoInd) {
-          if (tipo === "sem_justa") avisoVal = (sal / 30) * diasAviso;
+          if (comoSemJusta) avisoVal = (sal / 30) * diasAviso;
           else if (tipo === "acordo") avisoVal = ((sal / 30) * diasAviso) * 0.5;
         }
 
@@ -2756,10 +2769,10 @@ Plano de saúde 95,50</textarea>
         const decimoProp = tipo === "justa" ? 0 : (sal * Math.min(mesesProp, 12)) / 12;
 
         const fgtsAcum = sal * 0.08 * meses;
-        const multaFgts = tipo === "sem_justa" ? fgtsAcum * 0.4 : (tipo === "acordo" ? fgtsAcum * 0.2 : 0);
+        const multaFgts = comoSemJusta ? fgtsAcum * 0.4 : (tipo === "acordo" ? fgtsAcum * 0.2 : 0);
 
         const totalVerbas = saldoSal + avisoVal + feriasProp + feriasVenc + decimoProp;
-        const totalFgts = (tipo === "sem_justa" || tipo === "acordo") ? (fgtsAcum + multaFgts) : 0;
+        const totalFgts = (comoSemJusta || tipo === "acordo") ? (fgtsAcum + multaFgts) : 0;
         const totalGeral = totalVerbas + totalFgts;
 
         $("resTotal").textContent = brl(totalGeral);
@@ -2772,12 +2785,12 @@ Plano de saúde 95,50</textarea>
 
         const itens = [
           { nome: "Saldo de salário (" + dias + " dias)", nota: "Dias trabalhados no último mês", val: saldoSal },
-          { nome: "Aviso prévio proporcional (" + diasAviso + " dias)", nota: tipo === "sem_justa" ? "Indenizado integral" : (tipo === "acordo" ? "50% no acordo comum" : "Não se aplica nesta modalidade"), val: avisoVal },
+          { nome: "Aviso prévio proporcional (" + diasAviso + " dias)", nota: comoSemJusta ? (tipo === "indireta" ? "Indenizado integral, se reconhecida" : "Indenizado integral") : (tipo === "acordo" ? "50% no acordo comum" : "Não se aplica nesta modalidade"), val: avisoVal },
           { nome: "Férias proporcionais + 1/3", nota: tipo === "justa" ? "Perdidas na justa causa" : (mesesProp + "/12 avos + 1/3 constitucional"), val: feriasProp },
           { nome: "Férias vencidas + 1/3", nota: temFeriasVenc ? "Período completo não gozado" : "Não marcado", val: feriasVenc },
           { nome: "13º salário proporcional", nota: tipo === "justa" ? "Não devido na justa causa" : (mesesProp + "/12 avos do ano"), val: decimoProp },
           { nome: "FGTS acumulado aproximado", nota: "8% ao mês × " + meses + " meses (referência)", val: fgtsAcum },
-          { nome: "Multa do FGTS", nota: tipo === "sem_justa" ? "40% sobre o FGTS" : (tipo === "acordo" ? "20% no acordo comum" : "Sem multa nesta modalidade"), val: multaFgts }
+          { nome: "Multa do FGTS", nota: comoSemJusta ? (tipo === "indireta" ? "40% sobre o FGTS, se reconhecida" : "40% sobre o FGTS") : (tipo === "acordo" ? "20% no acordo comum" : "Sem multa nesta modalidade"), val: multaFgts }
         ];
 
         $("resLista").innerHTML = itens.map(it =>
@@ -2787,11 +2800,14 @@ Plano de saúde 95,50</textarea>
           "</div>"
         ).join("");
 
+        const rotulosTipo = { sem_justa: "Demissão sem justa causa", indireta: "Rescisão indireta (CLT art. 483)", pedido: "Pedido de demissão", acordo: "Acordo comum (CLT art. 484-A)", justa: "Demissão por justa causa" };
         ultimoResumoRescisao =
           "Direitos Claros — Estimativa de Rescisão\n" +
+          "Tipo de desligamento: " + (rotulosTipo[tipo] || tipo) + "\n" +
           "Salário: " + brl(sal) + " | Meses: " + meses + " | Dias: " + dias + "\n" +
           "Total estimado: " + brl(totalGeral) + "\n\n" +
-          itens.map(it => "- " + it.nome + ": " + brl(it.val)).join("\n");
+          itens.map(it => "- " + it.nome + ": " + brl(it.val)).join("\n") +
+          (tipo === "indireta" ? "\n\nAtenção: rescisão indireta normalmente precisa ser reconhecida pela Justiça do Trabalho. Guarde provas e procure advogado, Defensoria ou sindicato antes de parar de trabalhar. Estimativa sem promessa de resultado." : "");
       }
 
       ["resSal", "resMeses", "resDias", "resTipo", "resFeriasVenc", "resAvisoInd"].forEach(id => {
