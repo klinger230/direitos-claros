@@ -1701,7 +1701,7 @@ Plano de saúde 95,50</textarea>
           <div class="cc-cabecalho" id="ccCabecalho" hidden>
             <h3>Dados do contracheque</h3>
             <div class="cc-cabecalho-grid" id="ccCabecalhoGrid"></div>
-            <p class="cc-cabecalho-nota">Esses dados são lidos aqui no seu aparelho e não são enviados para nenhum servidor. O CPF aparece escondido por segurança, para não vazar se você tirar um print da tela: toque em “Mostrar CPF” só se precisar conferir. Se algum dado não estiver no contracheque ou a leitura não conseguir enxergar, a caixinha dele simplesmente não aparece — a gente não inventa.</p>
+            <p class="cc-cabecalho-nota">Esses dados são lidos aqui no seu aparelho e não são enviados para nenhum servidor. O CPF aparece escondido por segurança, para não vazar se você tirar um print da tela: toque em “Mostrar CPF” só se precisar conferir. Se algum dado não estiver no contracheque ou a leitura não conseguir enxergar, a caixinha dele simplesmente não aparece — a gente não inventa. E atenção: o FGTS do mês é depósito que a empresa faz na sua conta do FGTS, não sai do seu salário — por isso ele fica aqui nas caixinhas, fora da lista de descontos. A base de cálculo também é só informação: é o valor sobre o qual os percentuais foram calculados.</p>
           </div>
           <div class="kpi-grid-4">
             <div class="kpi-box">
@@ -2496,12 +2496,15 @@ Plano de saúde 95,50</textarea>
         }
       }
 
-      /* Extrai o texto de um PDF no aparelho (PDF.js). Devolve "" se o PDF
-         for só imagem escaneada, sem texto embutido. */
-      async function extrairTextoPdf(file) {
+      /* Abre um PDF no aparelho (PDF.js). */
+      async function abrirPdf(file) {
         ensurePdfWorker();
         if (!window.pdfjsLib) throw new Error("pdfjs indisponível");
-        const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        return pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      }
+
+      /* Texto embutido do PDF. Devolve "" se for só imagem escaneada. */
+      async function extrairTextoDoc(doc) {
         let txt = "";
         for (let i = 1; i <= doc.numPages; i++) {
           const pg = await doc.getPage(i);
@@ -2514,6 +2517,31 @@ Plano de saúde 95,50</textarea>
           if (linha.trim()) txt += linha.trim() + "\n";
         }
         return txt.trim();
+      }
+
+      async function extrairTextoPdf(file) {
+        return extrairTextoDoc(await abrirPdf(file));
+      }
+
+      /* PDF escaneado (sem texto): desenha cada página como imagem, aqui
+         no aparelho, para passar pelo mesmo leitor de foto (OCR). Limite
+         de 5 páginas para não travar o celular; avisa se passar disso. */
+      const MAX_PAGINAS_OCR = 5;
+      async function renderizarPaginasPdf(doc) {
+        const total = Math.min(doc.numPages, MAX_PAGINAS_OCR);
+        const imagens = [];
+        for (let i = 1; i <= total; i++) {
+          const pg = await doc.getPage(i);
+          const base = pg.getViewport({ scale: 1 });
+          const escala = Math.min(3, Math.max(1.5, 1700 / base.width));
+          const vp = pg.getViewport({ scale: escala });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(vp.width);
+          canvas.height = Math.round(vp.height);
+          await pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          imagens.push(canvas);
+        }
+        return { imagens, cortado: doc.numPages > MAX_PAGINAS_OCR, totalPaginas: doc.numPages };
       }
 
       /* ===== Cabeçalho do contracheque: Empresa, CNPJ, CPF e Admissão =====
@@ -2533,6 +2561,33 @@ Plano de saúde 95,50</textarea>
         if (mCpf) cab.cpf = mCpf[0];
         const mAdm = txt.match(/admiss[aã]o[^0-9]{0,20}(\d{2}\/\d{2}(?:\/\d{2,4})?)/i);
         if (mAdm) cab.admissao = mAdm[1];
+        /* Empresa sem rótulo, na mesma linha do CNPJ:
+           "EMPRESA EXEMPLO LTDA CNPJ: 00.000.000/0001-00" */
+        if (!cab.empresa) {
+          for (const l of linhasTxt) {
+            if (!RE_CNPJ.test(l)) continue;
+            const antes = l.split(/cnpj/i)[0].replace(/[\s:\-–—|]+$/, "").trim();
+            if (antes && antes.length >= 3 && !/^\d/.test(antes)) { cab.empresa = antes; break; }
+          }
+        }
+        const campoRotulo = (rotulos, parar) => {
+          for (const l of linhasTxt) {
+            const m = l.match(new RegExp("\\b(?:" + rotulos + ")\\b\\s*[:\\-]\\s*(.+)$", "i")) || l.match(new RegExp("^(?:" + rotulos + ")\\b\\s*(.+)$", "i"));
+            if (!m) continue;
+            let v = m[1].trim();
+            if (parar) v = v.split(parar)[0].trim();
+            v = v.replace(/[\s:\-–—|]+$/, "").trim();
+            if (v && v.length >= 2) return v;
+          }
+          return null;
+        };
+        const func = campoRotulo("funcion[aá]rio|empregado|nome", /\s+(matr[ií]cula|cargo|cpf|admiss)/i);
+        if (func && !/\d{3}\.\d{3}/.test(func)) cab.funcionario = func;
+        const cargo = campoRotulo("cargo|fun[cç][aã]o", /\s+(cpf|admiss|matr[ií]cula|departamento)/i);
+        if (cargo) cab.cargo = cargo;
+        const mMes = txt.match(/m[êe]s\s+de\s+refer[êe]ncia[^0-9]{0,15}(\d{2}\/\d{4})/i)
+          || txt.match(/compet[êe]ncia[^0-9]{0,15}(\d{2}\/\d{4})/i);
+        if (mMes) cab.mesReferencia = mMes[1];
         for (const l of linhasTxt) {
           const m = l.match(/^(empresa|empregador|raz[aã]o\s*social)\b\s*[:\-]?\s*(.*)$/i);
           if (!m) continue;
@@ -2587,6 +2642,13 @@ Plano de saúde 95,50</textarea>
           val.parentNode.appendChild(btn);
         }
         if (cab.admissao) caixa("Admissão", cab.admissao);
+        if (cab.funcionario) caixa("Funcionário", cab.funcionario, "cc-empresa");
+        if (cab.cargo) caixa("Cargo", cab.cargo);
+        if (cab.mesReferencia) caixa("Mês de referência", cab.mesReferencia);
+        /* Rodapé informativo: não é desconto, é informação do papel. */
+        if (cab.baseFgts) caixa("Base de cálculo FGTS", cab.baseFgts);
+        if (cab.fgtsMes) caixa("FGTS do mês (depósito da empresa)", cab.fgtsMes);
+        if (cab.baseInss) caixa("Base de contribuição INSS", cab.baseInss);
         $("ccCabecalho").hidden = !grid.children.length;
       }
 
@@ -2600,26 +2662,69 @@ Plano de saúde 95,50</textarea>
          valor inteiro ("Vale transporte 150"); no PDF/foto exige centavos
          para não confundir código/data com valor. */
       const RE_REFERENCIA = /sal[aá]rio|vencimento|provento|l[ií]quido|total|bruto/i;
+      /* Proventos conhecidos: o que a pessoa RECEBE, nunca desconto. */
+      const RE_PROVENTO = /horas?\s+extras?|adicional|gratifica|pr[êe]mio|comiss|sal[aá]rio[- ]fam[ií]lia|descanso\s+semanal|\bdsr\b|ajuda\s+de\s+custo|reembolso|periculosidade|insalubridade|abono|participa[cç][aã]o\s+nos\s+lucros|\bplr\b/i;
+      const RE_DINHEIRO = /\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g;
+      const valorBR = v => parseFloat(v.replace(/\./g, "").replace(",", "."));
+      /* Valor da linha = ÚLTIMO valor em dinheiro (a coluna Referência —
+         30 dias, 12,00 h, 8,05% — vem antes e não é o valor). */
+      function ultimoValorLinha(l) {
+        const vs = l.match(RE_DINHEIRO);
+        return vs ? valorBR(vs[vs.length - 1]) : null;
+      }
+
       function separarTextoContracheque(txt, exigirCentavos) {
         const cab = extrairCabecalhoContracheque(txt);
-        const todas = txt.split("\n").map(l => l.trim()).filter(Boolean)
-          .filter(l => exigirCentavos ? /\d+[.,]\d{2}/.test(l) : /\d/.test(l))
-          .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l));
-        const sal = todas.find(l => /sal[aá]rio|vencimento|provento/i.test(l)
-          && !/l[ií]quido|fam[ií]lia/i.test(l));
-        let salValor = null;
-        if (sal) {
-          const v = sal.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)/);
-          if (v) salValor = v[1].includes(",") ? v[1].replace(/\./g, "").replace(",", ".") : v[1];
-        }
-        const linhas = todas.filter(l => !RE_REFERENCIA.test(l));
-        return { cab, salValor, linhas };
+        const totais = {};
+        const proventos = [];
+        const linhas = [];
+        let salBase = null;
+
+        /* Rodapé informativo, mesmo com dois dados na mesma linha:
+           "Base de cálculo FGTS: R$ 2.950,00 FGTS do mês: R$ 236,00" */
+        const infoApos = rotulo => {
+          const m = txt.match(new RegExp(rotulo + "[^0-9]{0,15}(\\d{1,3}(?:\\.\\d{3})*,\\d{2})", "i"));
+          return m ? "R$ " + m[1] : null;
+        };
+        const baseFgts = infoApos("base de c[aá]lculo (?:do )?fgts");
+        if (baseFgts) cab.baseFgts = baseFgts;
+        const fgtsMes = infoApos("fgts do m[êe]s");
+        if (fgtsMes) cab.fgtsMes = fgtsMes;
+        const baseInss = infoApos("(?:base de contribui[cç][aã]o (?:do )?inss|sal[aá]rio base de contribui[cç][aã]o)");
+        if (baseInss) cab.baseInss = baseInss;
+
+        txt.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+          const temValor = exigirCentavos ? /\d+,\d{2}/.test(l) : /\d/.test(l);
+          if (!temValor) return;
+          if (RE_CNPJ.test(l) || RE_CPF.test(l) || RE_IDENTIFICACAO.test(l)) return;
+          /* Rodapé informativo nunca é desconto. */
+          if (/base de c[aá]lculo|fgts do m[êe]s|base de contribui/i.test(l)) return;
+          const val = ultimoValorLinha(l);
+          if (/total de proventos/i.test(l)) { if (val !== null) totais.proventos = val; return; }
+          if (/total de descontos/i.test(l)) { if (val !== null) totais.descontosPapel = val; return; }
+          if (/l[ií]quido/i.test(l)) { if (val !== null) totais.liquido = val; return; }
+          if (/^total\b/i.test(l)) return;
+          if (/sal[aá]rio\s*(base|bruto)?\b/i.test(l) && !/fam[ií]lia|contribui/i.test(l)) {
+            if (val !== null && salBase === null) salBase = val;
+            proventos.push(l);
+            return;
+          }
+          if (RE_PROVENTO.test(l)) { proventos.push(l); return; }
+          if (/vencimento|provento|bruto/i.test(l)) { proventos.push(l); return; }
+          linhas.push(l);
+        });
+
+        const salValor = salBase !== null ? String(salBase)
+          : (totais.proventos !== undefined ? String(totais.proventos) : null);
+        return { cab, salValor, linhas, proventos, totais };
       }
 
       /* Joga o texto (vindo de PDF ou de foto) no conferidor. Devolve
          quantas linhas de desconto foram encontradas. */
+      let ccTotaisPapel = {};
       function aplicarTextoContracheque(txt) {
-        const { cab, salValor, linhas } = separarTextoContracheque(txt, true);
+        const { cab, salValor, linhas, totais } = separarTextoContracheque(txt, true);
+        ccTotaisPapel = totais || {};
         mostrarCabecalhoContracheque(cab);
         if (salValor !== null) $("ccSalRef").value = salValor;
         if (linhas.length) $("ccDesc").value = linhas.join("\n");
@@ -2634,7 +2739,9 @@ Plano de saúde 95,50</textarea>
          cabeçalho novo), as caixinhas que já estavam na tela ficam. */
       function conferirTextoColado() {
         const txt = $("ccDesc").value;
-        const { cab, salValor, linhas } = separarTextoContracheque(txt, false);
+        const { cab, salValor, linhas, totais } = separarTextoContracheque(txt, false);
+        if (totais && Object.keys(totais).length) ccTotaisPapel = totais;
+        else if (RE_REFERENCIA.test(txt)) ccTotaisPapel = {};
         if (Object.keys(cab).length) {
           mostrarCabecalhoContracheque(cab);
         } else if (RE_REFERENCIA.test(txt)) {
@@ -2651,14 +2758,29 @@ Plano de saúde 95,50</textarea>
         if (!file) return;
         $("pdfStatusText").textContent = "Lendo contracheque localmente…";
         try {
-          const txt = await extrairTextoPdf(file);
-          if (!txt) {
-            $("pdfStatusText").textContent = "Esse PDF parece ser foto escaneada, sem texto dentro. Use o botão de fotografar o contracheque.";
-            showToast("PDF sem texto — tente a foto");
+          const doc = await abrirPdf(file);
+          let txt = await extrairTextoDoc(doc);
+          let escaneado = false;
+          if (txt.length < 20) {
+            /* PDF só de imagem (foto escaneada): desenha as páginas e lê
+               como foto, aqui no aparelho, com progresso. */
+            escaneado = true;
+            $("pdfStatusText").textContent = "Esse PDF é foto escaneada, sem texto dentro. Sem problema: vou ler como foto, aqui no aparelho…";
+            const { imagens, cortado, totalPaginas } = await renderizarPaginasPdf(doc);
+            txt = await transcreverImagens(imagens, $("ccOcrProgress"), "Lendo o PDF escaneado como foto");
+            if (cortado) {
+              $("pdfStatusText").textContent = "Li as primeiras " + MAX_PAGINAS_OCR + " páginas desse PDF (ele tem " + totalPaginas + "). Se o contracheque estiver depois disso, envie só a página dele.";
+            }
+          }
+          const qtd = txt ? aplicarTextoContracheque(txt) : 0;
+          if (qtd) {
+            $("pdfStatusText").textContent = (escaneado
+              ? "PDF escaneado lido como foto: encontrei " + qtd + (qtd === 1 ? " desconto" : " descontos") + ". Confira os valores um por um — leitura de foto pode trocar um número."
+              : "Arquivo lido: " + file.name);
+            showToast(escaneado ? "PDF escaneado lido!" : "PDF lido no aparelho!");
           } else {
-            aplicarTextoContracheque(txt);
-            $("pdfStatusText").textContent = "Arquivo lido: " + file.name;
-            showToast("PDF lido no aparelho!");
+            $("pdfStatusText").textContent = "Não consegui enxergar descontos nesse PDF. Tente a foto bem de frente, com boa luz, ou cole os descontos na caixinha. Não inventei número nenhum.";
+            showToast("PDF sem descontos legíveis");
           }
         } catch (_) {
           $("pdfStatusText").textContent = "Não foi possível ler esse PDF. Tente a foto ou cole os descontos.";
@@ -2693,7 +2815,9 @@ Plano de saúde 95,50</textarea>
         "recognizing text": "Lendo a foto, letra por letra…"
       };
 
-      async function transcreverFoto(file, progressEl) {
+      /* Lê uma ou mais imagens (foto ou páginas de PDF escaneado) com o
+         mesmo leitor, progresso real somando todas as páginas. */
+      async function transcreverImagens(imagens, progressEl, rotulo) {
         const bar = progressEl.querySelector("i");
         const label = progressEl.querySelector("span");
         progressEl.classList.add("on");
@@ -2701,24 +2825,36 @@ Plano de saúde 95,50</textarea>
         label.textContent = "Preparando o leitor de foto…";
         try {
           const Tesseract = await carregarTesseract();
+          let paginaAtual = 0;
           const worker = await Tesseract.createWorker("por", 1, {
             logger: m => {
-              const pct = Math.round((m.progress || 0) * 100);
+              const pctPagina = m.progress || 0;
+              const pct = Math.round(((paginaAtual + pctPagina) / imagens.length) * 100);
               bar.style.width = Math.max(2, pct) + "%";
-              label.textContent = (OCR_STATUS[m.status] || "Lendo a foto…") + " " + pct + "%";
+              label.textContent = (OCR_STATUS[m.status] || rotulo || "Lendo a foto…") + " " + pct + "%"
+                + (imagens.length > 1 ? " (página " + (paginaAtual + 1) + " de " + imagens.length + ")" : "");
             }
           });
           try {
-            const { data } = await worker.recognize(file);
+            const textos = [];
+            for (let i = 0; i < imagens.length; i++) {
+              paginaAtual = i;
+              const { data } = await worker.recognize(imagens[i]);
+              if (data.text && data.text.trim()) textos.push(data.text.trim());
+            }
             bar.style.width = "100%";
-            label.textContent = "Foto lida: 100%";
-            return (data.text || "").trim();
+            label.textContent = "Leitura pronta: 100%";
+            return textos.join("\n").trim();
           } finally {
             await worker.terminate();
           }
         } finally {
           setTimeout(() => progressEl.classList.remove("on"), 1200);
         }
+      }
+
+      async function transcreverFoto(file, progressEl) {
+        return transcreverImagens([file], progressEl, "Lendo a foto, letra por letra…");
       }
 
       $("btnCcFoto").addEventListener("click", () => $("ccFotoInput").click());
@@ -2755,19 +2891,32 @@ Plano de saúde 95,50</textarea>
       });
       $("pdfInput").addEventListener("change", e => { if (e.target.files[0]) lerPdfContracheque(e.target.files[0]); });
 
+      /* Valor do desconto = último valor em dinheiro da linha. A coluna
+         Referência (30 dias, 12,00 h, 8,05%) vem antes e NÃO é o valor. */
       function parseValorBR(str) {
-        const m = str.match(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)/);
+        const vs = str.match(/\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}/g);
+        if (vs && vs.length) return valorBR(vs[vs.length - 1]);
+        const m = str.match(/(\d+(?:[.,]\d+)?)\s*$/);
         if (!m) return 0;
-        let raw = m[1];
-        if (raw.includes(",")) raw = raw.replace(/\./g, "").replace(",", ".");
-        const n = parseFloat(raw);
+        const n = parseFloat(m[1].replace(",", "."));
         return isNaN(n) ? 0 : n;
+      }
+
+      function nomeDesconto(l) {
+        return l.replace(/R\$\s*/gi, "")
+          .replace(/\d{1,3}(?:\.\d{3})*,\d{2}/g, " ")
+          .replace(/\d+,\d{2}\s*%/g, " ")
+          .replace(/\d+(?:,\d+)?\s*(h|horas?|dias?)\b/gi, " ")
+          .replace(/\s+\d+(?:,\d+)?\s*$/, " ")
+          .replace(/%/g, " ").replace(/\s{2,}/g, " ").replace(/[\s:\-–—|]+$/, "").trim() || l;
       }
 
       function conferirDescontos() {
         const salRef = Math.max(0, parseFloat($("ccSalRef").value) || 0);
         const linhas = $("ccDesc").value.split("\n").map(l => l.trim()).filter(Boolean)
           .filter(l => !RE_CNPJ.test(l) && !RE_CPF.test(l) && !RE_IDENTIFICACAO.test(l))
+          .filter(l => !/base de c[aá]lculo|fgts do m[êe]s|base de contribui/i.test(l))
+          .filter(l => !RE_PROVENTO.test(l))
           .filter(l => !RE_REFERENCIA.test(l));
         let total = 0;
         const alertas = [];
@@ -2775,7 +2924,7 @@ Plano de saúde 95,50</textarea>
 
         linhas.forEach(l => {
           const val = parseValorBR(l);
-          const nome = l.replace(/R\$\s*/gi, "").replace(/(\d{1,3}(?:\.\d{3})*,\d{2}|\d+[.,]\d{2}|\d+)\s*$/, "").trim() || l;
+          const nome = nomeDesconto(l);
           total += val;
           const pct = salRef > 0 ? (val / salRef) * 100 : null;
           let status = "OK";
@@ -2793,6 +2942,25 @@ Plano de saúde 95,50</textarea>
 
           rows.push({ nome, val, pct, status, isWarn });
         });
+
+        /* Conferência com o papel: o total de descontos impresso bate
+           com a soma dos itens? E proventos menos descontos = líquido? */
+        if (ccTotaisPapel.descontosPapel !== undefined && rows.length
+            && Math.abs(total - ccTotaisPapel.descontosPapel) > 0.01) {
+          alertas.push("Atenção: somando os descontos um por um dá " + brl(total)
+            + ", mas o total de descontos impresso no contracheque é " + brl(ccTotaisPapel.descontosPapel)
+            + ". Essa diferença de " + brl(Math.abs(total - ccTotaisPapel.descontosPapel))
+            + " precisa de explicação do RH — ou algum valor foi lido errado da foto, confira os itens acima.");
+        }
+        if (ccTotaisPapel.proventos !== undefined && ccTotaisPapel.liquido !== undefined && rows.length) {
+          const esperado = ccTotaisPapel.proventos - total;
+          if (Math.abs(esperado - ccTotaisPapel.liquido) > 0.01) {
+            alertas.push("Outra conferência: total de proventos (" + brl(ccTotaisPapel.proventos)
+              + ") menos os descontos (" + brl(total) + ") dá " + brl(esperado)
+              + ", mas o salário líquido impresso é " + brl(ccTotaisPapel.liquido)
+              + ". Vale perguntar ao RH de onde vem essa diferença.");
+          }
+        }
 
         const pctTotal = salRef > 0 ? (total / salRef) * 100 : null;
         if (pctTotal !== null && pctTotal > 35) {
@@ -2822,6 +2990,7 @@ Plano de saúde 95,50</textarea>
       $("btnConfDesc").addEventListener("click", () => { conferirTextoColado(); showToast("Descontos conferidos!"); });
       $("ccSalRef").addEventListener("input", conferirDescontos);
       $("btnCcExemplo").addEventListener("click", () => {
+        ccTotaisPapel = {};
         mostrarCabecalhoContracheque({});
         $("ccSalRef").value = 2500;
         $("ccDesc").value = "INSS 210,50\nVale transporte 190,00\nDescontos diversos 85,00\nEmpréstimo consignado 520,00";
@@ -2829,6 +2998,7 @@ Plano de saúde 95,50</textarea>
         showToast("Exemplo de contracheque carregado");
       });
       $("btnCcLimpar").addEventListener("click", () => {
+        ccTotaisPapel = {};
         mostrarCabecalhoContracheque({});
         $("ccDesc").value = "";
         conferirDescontos();
@@ -2967,16 +3137,32 @@ Plano de saúde 95,50</textarea>
         if (!file) return;
         $("cartaImportStatus").textContent = "Lendo o PDF aqui no aparelho…";
         try {
-          const txt = await extrairTextoPdf(file);
+          const doc = await abrirPdf(file);
+          let txt = await extrairTextoDoc(doc);
+          let escaneado = false;
           if (txt.length < 20) {
-            $("cartaImportStatus").textContent = "Esse PDF parece ser foto escaneada, sem texto dentro para copiar. Sem problema: toque em \u201CFotografar a carta\u201D e escolha a imagem, ou tire uma foto do papel, que a gente transcreve.";
-            showToast("PDF sem texto — tente a foto");
+            /* PDF só de imagem: desenha as páginas e transcreve como foto. */
+            escaneado = true;
+            $("cartaImportStatus").textContent = "Esse PDF é foto escaneada, sem texto dentro. Sem problema: vou transcrever como foto, aqui no aparelho…";
+            const { imagens, cortado, totalPaginas } = await renderizarPaginasPdf(doc);
+            txt = await transcreverImagens(imagens, $("cartaOcrProgress"), "Transcrevendo o PDF escaneado como foto");
+            if (cortado) {
+              $("cartaImportStatus").textContent = "Li as primeiras " + MAX_PAGINAS_OCR + " páginas desse PDF (ele tem " + totalPaginas + "). Se a carta continuar depois disso, envie as outras páginas separadas.";
+            }
+          }
+          if (txt.length < 10) {
+            $("cartaImportStatus").textContent = "Não consegui enxergar texto nesse PDF. Tente fotografar a carta bem de frente, com boa luz, ou colar o texto.";
+            showToast("PDF sem texto legível");
             return;
           }
           $("cartaInput").value = txt;
           traduzirCarta();
-          $("cartaImportStatus").textContent = "PDF importado: o texto caiu na caixinha e já traduzi. Se alguma palavra veio quebrada do PDF, é só corrigir no texto e tocar em traduzir de novo.";
-          showToast("PDF da carta importado!");
+          if (!escaneado) {
+            $("cartaImportStatus").textContent = "PDF importado: o texto caiu na caixinha e já traduzi. Se alguma palavra veio quebrada do PDF, é só corrigir no texto e tocar em traduzir de novo.";
+          } else if ($("cartaImportStatus").textContent.indexOf("primeiras") === -1) {
+            $("cartaImportStatus").textContent = "PDF escaneado transcrito e traduzido. Confira o texto na caixinha: leitura de foto pode trocar alguma letra, e você pode corrigir e tocar em traduzir de novo.";
+          }
+          showToast(escaneado ? "PDF escaneado transcrito!" : "PDF da carta importado!");
         } catch (_) {
           $("cartaImportStatus").textContent = "Não foi possível ler esse PDF. Tente fotografar a carta ou colar o texto.";
           showToast("Erro ao ler PDF");
