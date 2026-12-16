@@ -571,6 +571,12 @@
     .dias-table td:last-child { text-align: right; font-weight: 800; white-space: nowrap; width: 34%; }
     .dias-table tr.dias-uteis td { background: var(--primary-soft); }
     .dias-nota { margin-top: 12px; font-size: 13px; color: var(--text-secondary); line-height: 1.55; }
+    .dias-feriados { margin-top: 16px; }
+    .dias-feriados h4 { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .dias-feriados ul { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+    .dias-feriados li { border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 11px; background: var(--bg-subtle); overflow-wrap: anywhere; }
+    .dias-feriados .tag { font-weight: 800; }
+    .dias-toggle { margin-top: 14px; min-height: 48px; }
     @media (max-width: 680px) {
       .dias-datas { grid-template-columns: minmax(0, 1fr); }
       .dias-table td { padding: 10px; overflow-wrap: anywhere; }
@@ -1566,7 +1572,7 @@
 
       <div class="panel-card dias-card" id="calculadora-dias">
         <h2 class="section-h2">Calculadora de dias</h2>
-        <p class="section-desc">Quer saber quantos dias vão de uma data até outra? Escolha a data inicial e a data final e toque em Calcular: mostramos os dias corridos, as semanas, os meses e anos completos e também os <strong>dias úteis</strong> (segunda a sexta-feira). Tudo calculado aqui no seu aparelho, sem enviar nada.</p>
+        <p class="section-desc">Quer saber quantos dias vão de uma data até outra? Escolha a data inicial e a data final e toque em Calcular: mostramos os dias corridos, as semanas, os meses e anos completos e também os <strong>dias úteis</strong> (segunda a sexta-feira), já descontando os <strong>feriados nacionais</strong>. Tudo calculado aqui no seu aparelho, sem enviar nada.</p>
 
         <div class="form-grid">
           <div class="field">
@@ -1584,6 +1590,11 @@
           <button type="button" class="btn btn-secondary" id="btnLimparDias">Limpar</button>
         </div>
 
+        <label class="toggle-row dias-toggle" for="diasFacultativos">
+          <span>Descontar também Carnaval e Corpus Christi (pontos facultativos nacionais)</span>
+          <input type="checkbox" id="diasFacultativos">
+        </label>
+
         <p class="dias-msg" id="diasMsg" role="status"></p>
 
         <div class="dias-result" id="diasResultado" hidden>
@@ -1600,9 +1611,15 @@
               <tr><td>Quantidade de semanas</td><td id="diasSemanas">—</td></tr>
               <tr><td>Quantidade de meses</td><td id="diasMeses">—</td></tr>
               <tr><td>Quantidade de anos</td><td id="diasAnos">—</td></tr>
-              <tr class="dias-uteis"><td>Quantidade de dias úteis (segunda a sexta)</td><td id="diasUteis">—</td></tr>
+              <tr><td>Quantidade de dias úteis (segunda a sexta, sem descontar feriados)</td><td id="diasUteis">—</td></tr>
+              <tr class="dias-uteis"><td>Quantidade de dias úteis sem feriados nacionais</td><td id="diasUteisSemFeriados">—</td></tr>
+              <tr class="dias-uteis" id="diasRowFacultativos" hidden><td>Quantidade de dias úteis sem feriados nem pontos facultativos</td><td id="diasUteisSemFacultativos">—</td></tr>
             </tbody>
           </table>
+          <div class="dias-feriados" id="diasFeriadosBox" hidden>
+            <h4 id="diasFeriadosTitulo">Feriados no período</h4>
+            <ul id="diasFeriadosLista"></ul>
+          </div>
           <p class="dias-nota" id="diasNota"></p>
           <div class="action-row" style="margin-top:14px">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyDias">Copiar resultado</button>
@@ -2233,7 +2250,11 @@ Plano de saúde 95,50</textarea>
          CALCULADORA DE DIAS (abaixo da rescisão, mesma aba)
          Convenção: quantidade de dias = diferença entre as datas.
          Dias úteis = dias de segunda a sexta depois da data inicial
-         até a data final, inclusive. Feriados NÃO entram na conta.
+         até a data final, inclusive. Feriados nacionais são descontados
+         na linha própria; Carnaval (segunda e terça) e Corpus Christi
+         são pontos facultativos nacionais (não feriados por lei) e só
+         descontam se a pessoa ligar a opção. Sexta-feira Santa é
+         feriado nacional.
          ====================================================================== */
       let ultimoResultadoDias = "";
       function parseDataISO(v) {
@@ -2263,6 +2284,58 @@ Plano de saúde 95,50</textarea>
         }
         return uteis;
       }
+      /* Domingo de Páscoa pelo algoritmo de computus (qualquer ano). */
+      function domingoDePascoa(ano) {
+        const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+        const d = Math.floor(b / 4), e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4), k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const mes = Math.floor((h + l - 7 * m + 114) / 31);
+        const dia = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(Date.UTC(ano, mes - 1, dia));
+      }
+      function somaDias(d, n) {
+        const r = new Date(d.getTime());
+        r.setUTCDate(r.getUTCDate() + n);
+        return r;
+      }
+      /* Feriados nacionais e pontos facultativos nacionais do ano.
+         tipo: "feriado" (por lei) ou "facultativo" (ponto facultativo). */
+      function feriadosDoAno(ano) {
+        const fixos = [
+          [1, 1, "Confraternização Universal"], [4, 21, "Tiradentes"],
+          [5, 1, "Dia do Trabalhador"], [9, 7, "Independência do Brasil"],
+          [10, 12, "Nossa Senhora Aparecida"], [11, 2, "Finados"],
+          [11, 15, "Proclamação da República"],
+          [11, 20, "Dia Nacional de Zumbi e da Consciência Negra"],
+          [12, 25, "Natal"]
+        ].map(([mes, dia, nome]) => ({
+          data: new Date(Date.UTC(ano, mes - 1, dia)), nome, tipo: "feriado"
+        }));
+        const pascoa = domingoDePascoa(ano);
+        const moveis = [
+          { data: somaDias(pascoa, -48), nome: "Carnaval (segunda-feira)", tipo: "facultativo" },
+          { data: somaDias(pascoa, -47), nome: "Carnaval (terça-feira)", tipo: "facultativo" },
+          { data: somaDias(pascoa, -2), nome: "Sexta-feira Santa", tipo: "feriado" },
+          { data: somaDias(pascoa, 60), nome: "Corpus Christi", tipo: "facultativo" }
+        ];
+        return fixos.concat(moveis).sort((x, y) => x.data - y.data);
+      }
+      /* Mesma convenção dos dias úteis: depois da data inicial,
+         até a data final inclusive. */
+      function feriadosEntre(ini, fim) {
+        const lista = [];
+        for (let ano = ini.getUTCFullYear(); ano <= fim.getUTCFullYear(); ano++) {
+          for (const f of feriadosDoAno(ano)) {
+            if (f.data > ini && f.data <= fim) lista.push(f);
+          }
+        }
+        return lista.sort((x, y) => x.data - y.data);
+      }
       function calcularDias() {
         const ini = parseDataISO($("diasInicio").value);
         const fim = parseDataISO($("diasFim").value);
@@ -2279,6 +2352,13 @@ Plano de saúde 95,50</textarea>
         const meses = mesesCompletos(a, b);
         const anos = Math.floor(meses / 12);
         const uteis = diasUteisEntre(a, b);
+        const feriados = feriadosEntre(a, b);
+        const emDiaUtil = f => f.data.getUTCDay() >= 1 && f.data.getUTCDay() <= 5;
+        const feriadosDescontados = feriados.filter(f => f.tipo === "feriado" && emDiaUtil(f)).length;
+        const facultativosDescontados = feriados.filter(f => f.tipo === "facultativo" && emDiaUtil(f)).length;
+        const uteisSemFeriados = uteis - feriadosDescontados;
+        const descontarFacultativos = $("diasFacultativos").checked;
+        const uteisSemFacultativos = uteisSemFeriados - facultativosDescontados;
         const semana = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira",
                         "Quinta-feira", "Sexta-feira", "Sábado"][b.getUTCDay()];
 
@@ -2290,12 +2370,47 @@ Plano de saúde 95,50</textarea>
         $("diasMeses").textContent = meses;
         $("diasAnos").textContent = anos;
         $("diasUteis").textContent = uteis;
+        $("diasUteisSemFeriados").textContent = uteisSemFeriados;
+        $("diasRowFacultativos").hidden = !descontarFacultativos;
+        $("diasUteisSemFacultativos").textContent = uteisSemFacultativos;
+        const nomesSemana = ["domingo", "segunda-feira", "terça-feira", "quarta-feira",
+                             "quinta-feira", "sexta-feira", "sábado"];
+        const listaEl = $("diasFeriadosLista");
+        listaEl.innerHTML = "";
+        for (const f of feriados) {
+          const li = document.createElement("li");
+          const rotulo = f.tipo === "feriado" ? "Feriado nacional" : "Ponto facultativo nacional";
+          const efeito = !emDiaUtil(f)
+            ? "cai no fim de semana, então não desconta"
+            : (f.tipo === "feriado"
+                ? "descontado dos dias úteis"
+                : (descontarFacultativos
+                    ? "descontado porque você ligou a opção"
+                    : "não descontado (ligue a opção acima para descontar)"));
+          li.innerHTML = "<span class=\"tag\"></span> — ";
+          li.querySelector(".tag").textContent = fmtDataBR(f.data) + " (" + nomesSemana[f.data.getUTCDay()] + ")";
+          li.appendChild(document.createTextNode(f.nome + " · " + rotulo + " · " + efeito + "."));
+          listaEl.appendChild(li);
+        }
+        $("diasFeriadosTitulo").textContent = feriados.length
+          ? "Feriados e pontos facultativos no período"
+          : "Feriados no período";
+        if (!feriados.length) {
+          const li = document.createElement("li");
+          li.textContent = "Nenhum feriado nacional nem ponto facultativo nacional caiu neste período.";
+          listaEl.appendChild(li);
+        }
+        $("diasFeriadosBox").hidden = false;
         $("diasNota").textContent =
           "Como contamos: a quantidade de dias é a diferença entre as duas datas " +
           "(de " + fmtDataBR(a) + " até " + fmtDataBR(b) + "). Semanas, meses e anos são os " +
           "completos dentro desse período. Dias úteis são só os dias de segunda a sexta-feira " +
-          "depois da data inicial até a data final, inclusive — sábado e domingo ficam fora, " +
-          "mas feriados NÃO são descontados, então não é a mesma conta de dia útil de banco.";
+          "depois da data inicial até a data final, inclusive — sábado e domingo ficam fora. " +
+          "Na linha verde, descontamos também os feriados nacionais (os fixos e a Sexta-feira Santa) " +
+          "que caem de segunda a sexta. Carnaval (segunda e terça) e Corpus Christi não são feriados " +
+          "por lei: são pontos facultativos nacionais, e só descontam se você ligar a opção acima. " +
+          "Feriados estaduais e municipais NÃO entram na conta, porque cada estado e cada cidade " +
+          "têm os seus — para prazo de banco ou de justiça, confira também o feriado da sua cidade.";
         msg.textContent = invertido
           ? "A data final estava antes da inicial, então invertemos as duas para calcular."
           : "";
@@ -2308,9 +2423,23 @@ Plano de saúde 95,50</textarea>
           "- Quantidade de semanas: " + semanas + "\n" +
           "- Quantidade de meses: " + meses + "\n" +
           "- Quantidade de anos: " + anos + "\n" +
-          "- Dias úteis (segunda a sexta, sem feriados): " + uteis;
+          "- Dias úteis (segunda a sexta, sem descontar feriados): " + uteis + "\n" +
+          "- Dias úteis sem feriados nacionais: " + uteisSemFeriados +
+          (descontarFacultativos
+            ? "\n- Dias úteis sem feriados nem pontos facultativos (Carnaval e Corpus Christi): " + uteisSemFacultativos
+            : "") +
+          "\nFeriados e pontos facultativos no período:\n" +
+          (feriados.length
+            ? feriados.map(f => "- " + fmtDataBR(f.data) + " " + f.nome + " (" +
+                (f.tipo === "feriado" ? "feriado nacional" : "ponto facultativo nacional") + ")" +
+                (emDiaUtil(f) ? "" : " — fim de semana, não desconta")).join("\n")
+            : "- Nenhum.") +
+          "\n(Feriados estaduais e municipais não entram na conta.)";
       }
       $("btnCalcDias").addEventListener("click", calcularDias);
+      $("diasFacultativos").addEventListener("change", () => {
+        if ($("diasInicio").value && $("diasFim").value) calcularDias();
+      });
       ["diasInicio", "diasFim"].forEach(id => $(id).addEventListener("change", () => {
         if ($("diasInicio").value && $("diasFim").value) calcularDias();
       }));
