@@ -1102,6 +1102,13 @@
     .cat-btn:hover { border-color: var(--primary); color: var(--text); }
     .cat-btn.active { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
 
+    .tools-print-bar { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:14px 0 4px; font-size:17px; font-weight:600; }
+    .tools-print-bar .btn { min-height:52px; font-size:17px; }
+    #btnPrintTools[hidden] { display:none !important; }
+    .tool-select { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:6px 12px 6px 8px; border:2px solid var(--border); border-radius:12px; cursor:pointer; font-size:16px; font-weight:700; user-select:none; }
+    .tool-select input { width:26px; height:26px; accent-color:#059669; cursor:pointer; margin:0; }
+    .tool-card.selecionada { outline:3px solid #059669; outline-offset:-3px; }
+    #toolsPrintArea { display:none; }
     .tools-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1803,6 +1810,13 @@
       body.print-cpfcnpj #cmpPlanoPrint th, body.print-cpfcnpj #cmpPlanoPrint td { border:1px solid #94A3B8; padding:8px 10px; text-align:left; }
       body.print-cpfcnpj #cmpPlanoPrint .cmp-plano-aviso { border:1px solid #94A3B8; border-radius:8px; padding:12px 14px; margin-top:16px; break-inside:avoid; }
       .cmp-countdown, .cmp-examples, .cmp-actions, .cmp-share-status { display:none !important; }
+      body.print-ferramentas .tab-panel:not(#panel-ferramentas) { display: none !important; }
+      body.print-ferramentas #panel-ferramentas { display: block !important; }
+      body.print-ferramentas #panel-ferramentas .panel-card > *:not(#toolsPrintArea) { display: none !important; }
+      body.print-ferramentas #toolsPrintArea { display: block !important; color:#000 !important; }
+      body.print-ferramentas .tool-print-item { border:1px solid #94A3B8; border-radius:10px; padding:14px 16px; margin-bottom:14px; break-inside:avoid; }
+      body.print-ferramentas .tool-print-item h3 { margin:0 0 6px; font-size:16px; }
+      body.print-ferramentas .tool-print-item p { margin:4px 0; line-height:1.55; white-space:pre-line; }
       body.print-contas .tab-panel:not(#panel-contas) { display: none !important; }
       body.print-contas #panel-contas { display: block !important; }
       body.print-teste .tab-panel:not(#panel-contracheque) { display: none !important; }
@@ -2795,7 +2809,12 @@ Plano de saúde 95,50</textarea>
           <button type="button" class="cat-btn" data-cat="jornada">Jornada &amp; Proteção</button>
         </div>
 
+        <div class="tools-print-bar">
+          <span>Marque o quadradinho das ferramentas que você quer no papel:</span>
+          <button type="button" class="btn btn-primary" id="btnPrintTools" hidden>Imprimir selecionadas</button>
+        </div>
         <div class="tools-grid" id="toolsGrid"></div>
+        <div id="toolsPrintArea" aria-hidden="true"></div>
       </div>
     </section>
 
@@ -3097,6 +3116,7 @@ Plano de saúde 95,50</textarea>
         "print-contracheque": "Conferência de contracheque",
         "print-teste": "Teste de salário — INSS e Imposto de Renda 2026",
         "print-contas": "Contas do trabalhador",
+        "print-ferramentas": "Ferramentas selecionadas — Direitos Claros",
         "print-tradutor": "Carta traduzida para português claro",
         "print-cpfcnpj": "Plano de regularização — CPF ou CNPJ em 2027"
       };
@@ -5389,6 +5409,7 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
             let toolsCat = "todas";
             let toolsQuery = "";
             const toolsValores = {};
+            const toolsSelecionadas = new Set();
             FERRAMENTAS.forEach(f => { toolsValores[f.id] = {}; f.campos.forEach(c => toolsValores[f.id][c[0]] = c[3]); });
             function campoFerramenta(f, c) {
               const nome = c[0], rotulo = c[1], tipo = c[2];
@@ -5417,7 +5438,8 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
               });
               $("toolsGrid").innerHTML = lista.length
                 ? lista.map(f =>
-                    '<div class="tool-card">' +
+                    '<div class="tool-card' + (toolsSelecionadas.has(f.id) ? ' selecionada' : '') + '">' +
+                      '<label class="tool-select"><input type="checkbox" class="tool-check" data-fid="' + f.id + '"' + (toolsSelecionadas.has(f.id) ? ' checked' : '') + '> Imprimir esta</label>' +
                       '<div class="tool-card-top"><span class="tool-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' +
                       '<span class="tool-cat-tag">' + escHtml(f.catLabel) + "</span></div>" +
                       "<h3>" + escHtml(f.titulo) + "</h3>" +
@@ -5437,6 +5459,33 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
                 inp.addEventListener("change", ouvir);
               });
             }
+            function atualizarBotaoPrintTools() {
+              const btn = $("btnPrintTools");
+              const n = toolsSelecionadas.size;
+              btn.hidden = n === 0;
+              btn.textContent = n === 1 ? "Imprimir 1 ferramenta selecionada" : "Imprimir " + n + " ferramentas selecionadas";
+            }
+            $("toolsGrid").addEventListener("change", e => {
+              const chk = e.target.closest(".tool-check");
+              if (!chk) return;
+              if (chk.checked) toolsSelecionadas.add(chk.dataset.fid); else toolsSelecionadas.delete(chk.dataset.fid);
+              chk.closest(".tool-card").classList.toggle("selecionada", chk.checked);
+              atualizarBotaoPrintTools();
+            });
+            $("btnPrintTools").addEventListener("click", () => {
+              const escolhidas = FERRAMENTAS.filter(f => toolsSelecionadas.has(f.id));
+              if (!escolhidas.length) return;
+              $("toolsPrintArea").innerHTML = escolhidas.map(f => {
+                const v = valoresFerramenta(f);
+                const entradas = f.campos.map(c => {
+                  let valor = v[c[0]];
+                  if (c[2] === "select") { const op = c[3].map(o => o.split("|")).find(o => o[0] === String(valor)); valor = op ? op[1] : valor; }
+                  return escHtml(c[1]) + ": " + escHtml(valor);
+                }).join("\n");
+                return '<div class="tool-print-item"><h3>' + escHtml(f.titulo) + '</h3><p>' + escHtml(f.desc) + '</p><p>' + entradas + '</p><p><strong>' + escHtml(f.calc(v)) + '</strong></p></div>';
+              }).join("");
+              imprimirComEscopo("print-ferramentas");
+            });
             $("toolsSearch").addEventListener("input", e => { toolsQuery = e.target.value; renderTools(); });
             $("toolsGlobalSal").addEventListener("input", e => {
               const val = Math.max(0, parseFloat(e.target.value) || 0);
