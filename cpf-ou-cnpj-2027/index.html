@@ -135,5 +135,13 @@ Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.c
   }
 })();
 </script>
+<script>
+(function(){
+  var base='https://api.counterapi.dev/v2/direitosclaros/visitas-direitosclaros';
+  var hoje=new Date().toISOString().slice(0,10), chave='dc-visita-'+hoje, ja=false;
+  try{ ja=!!localStorage.getItem(chave); }catch(e){}
+  if(!ja){ fetch(base+'/up').then(function(){ try{ localStorage.setItem(chave,'1'); }catch(e){} }).catch(function(){}); }
+})();
+</script>
 </body>
 </html>
