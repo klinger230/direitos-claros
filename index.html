@@ -1262,7 +1262,7 @@
     }
     .app-ferramentas li::before { content: "✓"; color: var(--primary); font-weight: 900; flex: none; }
     .app-ferramentas b { color: var(--text); font-weight: 700; }
-    .app-acao { display: grid; gap: 16px; justify-items: start; margin-top: 6px; }
+    .app-acao { display: grid; gap: 16px; justify-items: stretch; margin-top: 6px; }
     .app-download .app-meta {
       margin: 0; max-width: 58ch; font-size: 13.5px; line-height: 1.7; color: var(--text-muted);
     }
@@ -1382,7 +1382,7 @@
     }
     /* Selo discreto: app enviado para revisão no Uptodown (16/12/2026),
        ainda não aprovado — sem link e sem promessa de data. */
-    .app-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .app-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; width: 100%; } .app-botoes > a { justify-content: center; text-align: center; }
     .selo-uptodown {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 12px 20px; min-height: 52px; box-sizing: border-box;
