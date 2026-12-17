@@ -5570,7 +5570,7 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
 })();
 </script>
 
-    <div id="feedbackModal" hidden role="dialog" aria-modal="true" aria-labelledby="feedbackTitulo" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;padding:0">
+    <div id="feedbackModal" hidden role="dialog" aria-modal="true" aria-labelledby="feedbackTitulo" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;padding:0">
       <div style="background:var(--surface);color:var(--text);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:24px 22px 28px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
           <h2 id="feedbackTitulo" style="margin:0;font-size:23px">Envie seu feedback</h2>
@@ -5596,8 +5596,8 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
     <script>
     (function(){
       var modal=document.getElementById("feedbackModal"), tipo="Bug";
-      function abrir(){modal.hidden=false;document.getElementById("fbMensagem").focus();}
-      function fechar(){modal.hidden=true;}
+      function abrir(){modal.hidden=false;modal.style.display="flex";document.getElementById("fbMensagem").focus();}
+      function fechar(){modal.hidden=true;modal.style.display="none";}
       document.getElementById("btnFeedback").addEventListener("click",abrir);
       document.getElementById("btnFeedbackFechar").addEventListener("click",fechar);
       modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
