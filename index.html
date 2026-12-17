@@ -1498,6 +1498,22 @@
       transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
+    .floating-feedback-btn {
+      position: fixed;
+      right: 178px;
+      bottom: 18px;
+      z-index: 80;
+      padding: 10px 15px;
+      border-radius: var(--r-pill);
+      background: var(--primary);
+      color: #FFFFFF;
+      border: 1px solid var(--primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+    }
     .floating-home-btn:hover {
       transform: translateY(-2px);
       border-color: var(--primary);
@@ -1667,6 +1683,12 @@
       .footer-disclaimer { overflow-wrap: anywhere; }
       .share-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
       .share-group .btn { width: 100%; min-height: 44px; }
+      .floating-feedback-btn {
+        right: 138px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        padding: 8px 11px;
+        font-size: 12px;
+      }
       .floating-home-btn {
         right: 12px;
         bottom: calc(12px + env(safe-area-inset-bottom));
@@ -2939,7 +2961,7 @@ Plano de saúde 95,50</textarea>
         </a>
         <div class="footer-disclaimer">
           Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a><br>
-          <button type="button" class="btn btn-primary" id="btnFeedback" style="min-height:52px;font-size:17px;margin-bottom:14px">Envie seu feedback</button><br>Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a>
+          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a>
         </div>
       </div>
 
@@ -2953,6 +2975,7 @@ Plano de saúde 95,50</textarea>
   </footer>
 
   <!-- Botão flutuante discreto -->
+  <button type="button" id="btnFeedback" class="floating-feedback-btn">Envie seu feedback</button>
   <a href="https://klingersa.com.br/" target="_blank" rel="noopener" class="floating-home-btn">
     <span>Outros projetos</span>
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
@@ -5585,10 +5608,6 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
           <label for="fbMensagem" style="font-size:16.5px">Sua mensagem</label>
           <textarea id="fbMensagem" rows="5" placeholder="Ex.: o botão de imprimir não funcionou no meu celular…" style="font-size:17px"></textarea>
         </div>
-        <div class="field">
-          <label for="fbEmail" style="font-size:16.5px">Seu e-mail (só se quiser resposta — opcional)</label>
-          <input id="fbEmail" type="email" placeholder="voce@exemplo.com" style="font-size:17px">
-        </div>
         <p id="fbStatus" role="status" style="font-size:16.5px;line-height:1.6;min-height:26px"></p>
         <button type="button" class="btn btn-primary" id="btnFeedbackEnviar" style="width:100%;min-height:56px;font-size:18px">Enviar feedback</button>
       </div>
@@ -5616,7 +5635,6 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
       });
       document.getElementById("btnFeedbackEnviar").addEventListener("click",function(){
         var msg=document.getElementById("fbMensagem").value.trim();
-        var email=document.getElementById("fbEmail").value.trim();
         var st=document.getElementById("fbStatus"), btn=this;
         if(msg.length<4){st.textContent="Escreva um pouquinho mais pra gente entender, por favor.";return;}
         btn.disabled=true;btn.textContent="Enviando…";st.textContent="";
@@ -5626,7 +5644,6 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
           body:JSON.stringify({
             _subject:"["+tipo+"] Direitos Claros — feedback do site",
             tipo:tipo, mensagem:msg,
-            email:email||"não informado (não quer resposta)",
             pagina:location.href, _template:"table", _captcha:"false"
           })
         }).then(function(r){return r.json();}).then(function(d){
