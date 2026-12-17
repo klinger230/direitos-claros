@@ -780,6 +780,21 @@
     .cc-tabela { margin-top: 16px; border: 1px solid var(--border, #E2E8F0); border-radius: 14px; padding: 14px 16px; }
     .cc-tabela summary { cursor: pointer; font-weight: 800; font-size: 15px; min-height: 44px; display: flex; align-items: center; }
     .cc-tabela .data-table-wrap { margin: 10px 0; }
+    .cc-tab-calc { margin-top: 18px; border-top: 1px solid var(--border, #E2E8F0); padding-top: 16px; }
+    .cc-tab-calc h3 { font-size: 19px; margin: 0 0 6px; }
+    .cc-tab-calc h4 { font-size: 15px; margin: 16px 0 8px; color: var(--primary); }
+    .cc-tab-calc input { font-size: 20px; font-weight: 800; }
+    .cc-tab-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .cc-tab-cards { display: grid; gap: 10px; }
+    .cc-tab-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid var(--border, #E2E8F0); border-radius: 14px; padding: 14px 16px; background: var(--surface, #fff); }
+    .cc-tab-card strong { display: block; font-size: 15px; }
+    .cc-tab-card span { display: block; font-size: 12.5px; color: var(--text-secondary, #475569); margin-top: 2px; }
+    .cc-tab-val { font-size: 22px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .cc-tab-val.neg { color: #DC2626; }
+    .cc-tab-card.sobra { background: rgba(5,150,105,.10); border-color: rgba(5,150,105,.35); }
+    .cc-tab-card.sobra .cc-tab-val { color: var(--primary); }
+    .cc-tab-faixas { margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary, #475569); }
+    .cc-tab-faixas li { margin: 6px 0; }
     .cc-cabecalho { margin-bottom: 18px; }
     .cc-cabecalho h3 { font-size: 15px; margin: 0 0 10px; }
     .cc-cabecalho-grid {
@@ -2230,12 +2245,37 @@ Plano de saúde 95,50</textarea>
               </table>
             </div>
             <p class="import-status">A base do Imposto de Renda é o salário <strong>depois</strong> do desconto do INSS (e de dependentes, quando houver).</p>
-            <div class="field" style="margin-top:12px">
-              <label for="ccTabSal">Teste com o seu salário bruto (R$)</label>
-              <input id="ccTabSal" type="number" min="0" step="50" value="2500" placeholder="Ex: 2500">
+            <div class="cc-tab-calc">
+              <h3>Teste com o seu salário</h3>
+              <p class="import-status">Digite o salário bruto e veja na hora quanto sai de INSS e de Imposto de Renda — e compare com o desconto da sua folha aqui em cima.</p>
+              <div class="field">
+                <label for="ccTabSal">Salário bruto por mês</label>
+                <input id="ccTabSal" type="number" min="0" step="50" value="3000" placeholder="Ex: 3000">
+              </div>
+              <div class="cc-tab-chips">
+                <button type="button" class="example-chip" data-cc-tab-sal="1621">R$ 1.621</button>
+                <button type="button" class="example-chip" data-cc-tab-sal="3000">R$ 3.000</button>
+                <button type="button" class="example-chip" data-cc-tab-sal="5000">R$ 5.000</button>
+                <button type="button" class="example-chip" data-cc-tab-sal="10000">R$ 10.000</button>
+              </div>
+              <div class="cc-tab-cards" aria-live="polite">
+                <div class="cc-tab-card">
+                  <div><strong>INSS</strong><span>desconto progressivo, faixa a faixa</span></div>
+                  <div class="cc-tab-val neg" id="ccTabInss">—</div>
+                </div>
+                <div class="cc-tab-card">
+                  <div><strong>Imposto de Renda</strong><span id="ccTabIrNota">sobre o salário menos o INSS</span></div>
+                  <div class="cc-tab-val neg" id="ccTabIr">—</div>
+                </div>
+                <div class="cc-tab-card sobra">
+                  <div><strong>Sobra do salário</strong><span>antes de outros descontos</span></div>
+                  <div class="cc-tab-val" id="ccTabSobra">—</div>
+                </div>
+              </div>
+              <h4>Como o INSS foi calculado, faixa a faixa</h4>
+              <ul class="cc-tab-faixas" id="ccTabFaixas"></ul>
+              <p class="import-status">Estimativa educativa com as tabelas de 2026, sem contar dependentes, pensão, vale-transporte e outros descontos do seu contracheque. Se o desconto da sua folha for bem diferente do calculado aqui, vale perguntar no RH com o contracheque na mão — calma e papel na mão protegem você.</p>
             </div>
-            <p class="import-status" id="ccTabOut" aria-live="polite"></p>
-            <p class="import-status">Estimativa educativa, sem dependentes nem outros descontos. Se o desconto da sua folha for bem diferente do calculado aqui, vale perguntar no RH com o contracheque na mão — calma e papel na mão protegem você.</p>
           </details>
         </div>
       </div>
@@ -4545,31 +4585,54 @@ Plano de saúde 95,50</textarea>
       /* Tabela INSS/IRPF 2026 dentro do conferidor: mesmos números das
          calculadoras, para comparar com o desconto da folha. */
       (function () {
-        const salEl = $("ccTabSal"), outEl = $("ccTabOut");
-        if (!salEl || !outEl) return;
+        const salEl = $("ccTabSal");
+        if (!salEl) return;
         const moeda = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-        function inss2026(s) {
-          const faixas = [[1621, .075], [2902.84, .09], [4354.27, .12], [8475.55, .14]];
-          let ant = 0, total = 0;
-          for (const [teto, aliq] of faixas) {
+        const FAIXAS = [[1621, .075], [2902.84, .09], [4354.27, .12], [8475.55, .14]];
+        function inssDetalhe(s) {
+          let ant = 0, total = 0; const linhas = [];
+          for (const [teto, aliq] of FAIXAS) {
             if (s <= ant) break;
-            total += (Math.min(s, teto) - ant) * aliq;
+            const base = Math.min(s, teto) - ant, valor = base * aliq;
+            total += valor;
+            linhas.push({ aliq, base, de: ant, ate: Math.min(s, teto), valor });
             ant = teto;
           }
-          return total;
+          return { total, linhas };
         }
-        function ir2026(base) {
+        function irDetalhe(base) {
           const t = [[2428.80, 0, 0], [2826.65, .075, 182.16], [3751.05, .15, 394.16], [4664.68, .225, 675.49], [Infinity, .275, 908.73]];
-          for (const [limite, aliq, deduzir] of t) if (base <= limite) return Math.max(0, base * aliq - deduzir);
-          return 0;
+          for (const [limite, aliq, deduzir] of t) {
+            if (base <= limite) return { valor: Math.max(0, base * aliq - deduzir), aliq };
+          }
+          return { valor: 0, aliq: 0 };
         }
         function atualizar() {
           const s = parseFloat(salEl.value) || 0;
-          if (s <= 0) { outEl.textContent = "Digite o salário bruto para ver quanto deveria descontar de INSS e de Imposto de Renda."; return; }
-          const inss = inss2026(s), ir = ir2026(s - inss);
-          outEl.innerHTML = "Salário de <strong>" + moeda(s) + "</strong> → INSS de <strong>" + moeda(inss) + "</strong> e Imposto de Renda de <strong>" + moeda(ir) + "</strong>. Sobram <strong>" + moeda(s - inss - ir) + "</strong> antes de outros descontos. Compare com os descontos da sua folha aqui em cima.";
+          const inssEl = $("ccTabInss"), irEl = $("ccTabIr"), sobraEl = $("ccTabSobra"),
+                notaEl = $("ccTabIrNota"), faixasEl = $("ccTabFaixas");
+          if (s <= 0) {
+            inssEl.textContent = irEl.textContent = sobraEl.textContent = "—";
+            notaEl.textContent = "sobre o salário menos o INSS";
+            faixasEl.innerHTML = "<li>Digite o salário bruto para ver o cálculo faixa a faixa.</li>";
+            return;
+          }
+          const inss = inssDetalhe(s), base = s - inss.total, ir = irDetalhe(base);
+          inssEl.textContent = "− " + moeda(inss.total);
+          irEl.textContent = "− " + moeda(ir.valor);
+          sobraEl.textContent = moeda(s - inss.total - ir.valor);
+          notaEl.textContent = ir.aliq === 0
+            ? "sobre " + moeda(base) + " (salário − INSS), faixa isenta"
+            : "sobre " + moeda(base) + " (salário − INSS), alíquota de " + (ir.aliq * 100).toLocaleString("pt-BR") + "%";
+          faixasEl.innerHTML = inss.linhas.map(l =>
+            "<li>" + (l.aliq * 100).toLocaleString("pt-BR") + "% sobre " + moeda(l.base) +
+            " (de " + moeda(l.de) + " a " + moeda(l.ate) + ") = <strong>" + moeda(l.valor) + "</strong></li>"
+          ).join("") + (s > 8475.55 ? "<li>Acima do teto de R$ 8.475,55 o desconto para: máximo de R$ 988,09.</li>" : "");
         }
         salEl.addEventListener("input", atualizar);
+        document.querySelectorAll("[data-cc-tab-sal]").forEach(btn => {
+          btn.addEventListener("click", () => { salEl.value = btn.getAttribute("data-cc-tab-sal"); atualizar(); });
+        });
         const refEl = $("ccSalRef");
         if (refEl) refEl.addEventListener("input", () => { if (refEl.value) { salEl.value = refEl.value; atualizar(); } });
         atualizar();
