@@ -2277,67 +2277,54 @@ Plano de saúde 95,50</textarea>
           linhas.forEach(function(l,i){ctx.fillText(l,x,y+i*alturaLinha);});
           return y+linhas.length*alturaLinha;
         }
-        /* Padrão do app (Klinger achou mais bonito): fundo verde em gradiente,
-           cartões arredondados com selo em pílula. Regra dele: o melhor/menor
-           custo NÃO é branco no site — é VERDE chamativo. */
+        /* Padrão do app/Gemini (decisão de Klinger em 16/12/2026: "deixa o
+           dele mesmo, até pro navegador"): fundo verde em gradiente, cartões
+           arredondados com selo em pílula e o menor custo em cartão BRANCO
+           saltando no fundo. */
         const grad=ctx.createLinearGradient(0,0,0,H);
         grad.addColorStop(0,"#047857");grad.addColorStop(0.55,"#065F46");grad.addColorStop(1,"#022C22");
         ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-        const X=64,LARG=W-128;
-        let y=118;
+        const X=56,LARG=W-112;
+        let y=112;
         ctx.textAlign="left";ctx.textBaseline="alphabetic";
-        ctx.fillStyle="#FFFFFF";fonteQueCabe("CPF ou CNPJ em 2027?","800",72,LARG);
-        ctx.fillText("CPF ou CNPJ em 2027?",X,y);y+=58;
+        ctx.fillStyle="#FFFFFF";fonteQueCabe("CPF ou CNPJ em 2027?","800",76,LARG);
+        ctx.fillText("CPF ou CNPJ em 2027?",X,y);y+=62;
         const dias=cmpDiasPara2027();
         const textoDias=dias>1?("Faltam "+dias+" dias para a nova regra"):dias===1?"Falta 1 dia para a nova regra":"A nova regra já está valendo";
-        ctx.fillStyle="#A7F3D0";ctx.font="600 36px "+FONTE;
-        ctx.fillText(textoDias,X,y);y+=52;
+        ctx.fillStyle="#A7F3D0";ctx.font="600 40px "+FONTE;
+        ctx.fillText(textoDias,X,y);y+=56;
         ctx.fillStyle="#ECFDF5";ctx.font="600 38px "+FONTE;
         const rotulo=cmpExemploAtual?("Exemplo: "+cmpExemploAtual+" · Faturamento: "+fmt(u.fat)+"/mês")
           :("Faturamento: "+fmt(u.fat)+"/mês"+(occ?" · "+occ:""));
-        fonteQueCabe(rotulo,"600",38,LARG);
-        ctx.fillText(rotulo,X,y);y+=26;
+        fonteQueCabe(rotulo,"600",40,LARG);
+        ctx.fillText(rotulo,X,y);y+=34;
         const vals=u.cards.map(function(c){return c[1];}).filter(function(v){return v!==null;});
         const maxC=Math.max.apply(null,vals);
-        const ALT=186;
+        const ALT=210;
         u.cards.forEach(function(c){
           const menor=c[1]!==null&&c[1]===u.min;
           const maior=c[1]!==null&&c[1]===maxC&&vals.length>1&&!menor;
           const na=c[1]===null;
-          if(menor){
-            const g=ctx.createLinearGradient(X,y,X+LARG,y+ALT);
-            g.addColorStop(0,"#10B981");g.addColorStop(1,"#059669");
-            ctx.fillStyle=g;
-          }else{
-            ctx.fillStyle=maior?"#DC2626":na?"#475569":"#7F1D1D";
-          }
-          rr(X,y,LARG,ALT,36);ctx.fill();
-          if(menor){ctx.strokeStyle="#FFFFFF";ctx.lineWidth=6;rr(X+3,y+3,LARG-6,ALT-6,33);ctx.stroke();}
+          ctx.fillStyle=menor?"#FFFFFF":maior?"#DC2626":na?"#475569":"#7F1D1D";
+          rr(X,y,LARG,ALT,40);ctx.fill();
           const selo=na?"NÃO SE APLICA":menor?"★ MENOR CUSTO · MELHOR OPÇÃO":maior?"MAIOR CUSTO":"CUSTA MAIS";
-          ctx.font="800 26px "+FONTE;
-          const largSelo=ctx.measureText(selo).width+44;
+          ctx.font="800 30px "+FONTE;
+          const largSelo=ctx.measureText(selo).width+52;
           ctx.fillStyle=menor?"#FEF3C7":maior?"#FFFFFF":na?"#E2E8F0":"#FECACA";
-          rr(X+36,y+26,largSelo,46,23);ctx.fill();
+          rr(X+40,y+30,largSelo,54,27);ctx.fill();
           ctx.fillStyle=menor?"#92400E":maior?"#B91C1C":na?"#334155":"#7F1D1D";
-          ctx.fillText(selo,X+58,y+58);
-          ctx.fillStyle="#FFFFFF";ctx.font="700 44px "+FONTE;
-          fonteQueCabe(c[0],"700",44,LARG-72);
-          ctx.fillText(c[0],X+36,y+118);
+          ctx.fillText(selo,X+66,y+67);
+          ctx.fillStyle=menor?"#064E3B":"#FFFFFF";ctx.font="700 48px "+FONTE;
+          fonteQueCabe(c[0],"700",48,LARG-80);
+          ctx.fillText(c[0],X+40,y+132);
           const textoValor=na?"Não se aplica":fmt(c[1])+" /mês";
-          fonteQueCabe(textoValor,"800",54,LARG-72);
-          ctx.fillText(textoValor,X+36,y+166);
-          y+=ALT+22;
+          ctx.fillStyle=menor?"#047857":"#FFFFFF";
+          fonteQueCabe(textoValor,"800",60,LARG-80);
+          ctx.fillText(textoValor,X+40,y+184);
+          y+=ALT+24;
         });
-        const tecnico=u.cards[2][1];
-        const economia=(tecnico!==null&&u.min<tecnico)?tecnico-u.min:0;
-        if(economia>0){
-          ctx.fillStyle="#A7F3D0";ctx.font="700 34px "+FONTE;
-          const te="Economia estimada: "+fmt(economia)+" a menos/mês";
-          fonteQueCabe(te,"700",34,LARG);
-          ctx.fillText(te,X,y+34);y+=58;
-        }
         ctx.fillStyle="#D1FAE5";ctx.font="500 30px "+FONTE;
-        ctx.fillText("Estimativa educativa. Confira a regra vigente.",X,y+30);y+=58;
+        ctx.fillText("Estimativa educativa. Confira a regra vigente.",X,y+44);y+=72;
         ctx.fillStyle="#FFFFFF";fonteQueCabe("direitosclaros.com.br/cpf-ou-cnpj-2027","800",38,LARG);
         ctx.fillText("direitosclaros.com.br/cpf-ou-cnpj-2027",X,y+34);
         return cv;
