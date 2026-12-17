@@ -1246,11 +1246,13 @@
     }
     .app-screen {
       position: absolute; inset: 0; display: flex; flex-direction: column;
-      opacity: 0; transform: translateX(22px); pointer-events: none;
-      transition: opacity .55s ease, transform .55s ease;
+      background: #F3F7F4; visibility: hidden;
+      opacity: 0; transform: translateX(28px); pointer-events: none;
+      transition: opacity .65s ease, transform .65s ease;
+      will-change: opacity, transform;
     }
-    .app-screen.ativa { opacity: 1; transform: translateX(0); }
-    .app-screen.saindo { opacity: 0; transform: translateX(-22px); }
+    .app-screen.ativa { opacity: 1; transform: translateX(0); visibility: visible; z-index: 2; }
+    .app-screen.saindo { opacity: 0; transform: translateX(-28px); visibility: visible; z-index: 1; }
     .app-screen-head {
       background: linear-gradient(135deg, #0B8A63, #047857 60%, #064E3B); color: #fff;
       padding: 15px 14px 13px; border-radius: 0 0 18px 18px; flex: none;
@@ -1295,10 +1297,12 @@
     }
     .app-caption { position: relative; width: 100%; max-width: 320px; height: 22px; text-align: center; }
     .app-caption span {
-      position: absolute; inset: 0; opacity: 0; font-size: 13.5px; font-weight: 700;
-      color: var(--text-secondary); transition: opacity .55s ease;
+      position: absolute; inset: 0; opacity: 0; visibility: hidden; font-size: 13.5px; font-weight: 700;
+      color: var(--text-secondary); transition: opacity .65s ease, transform .65s ease;
+      transform: translateY(6px); will-change: opacity, transform;
     }
-    .app-caption span.ativa { opacity: 1; }
+    .app-caption span.ativa { opacity: 1; visibility: visible; transform: translateY(0); }
+    .app-caption span.saindo { opacity: 0; visibility: visible; transform: translateY(-6px); }
     .app-progresso {
       width: 100%; max-width: 320px; height: 5px; border-radius: 999px;
       background: var(--primary-border); overflow: hidden; opacity: .75;
@@ -1752,6 +1756,13 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+      }
+      /* Exceção do passeio do aplicativo: sem isto, o "reduzir
+         movimento" do Windows zerava o crossfade e a troca ficava
+         seca (reclamação de 16/12/2026). O passeio é a vitrine das
+         funções, tem botão Pausar visível e o deslize é leve. */
+      .app-art .app-screen, .app-art .app-caption span {
+        transition-duration: .65s !important;
       }
     }
   </style>
@@ -5187,14 +5198,49 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
     caixaPontos.appendChild(b);
     return b;
   });
+  var TRANSICAO = 650;
+  function cruzar(sai, entra, eixo) {
+    /* Crossfade dirigido por JS (Web Animations): as duas telas ficam
+       visíveis durante a troca, então a suavidade aparece mesmo se
+       alguma regra de CSS encurtar transições no aparelho. */
+    if (!entra || !entra.animate) return;
+    [sai, entra].forEach(function (el) {
+      if (el && el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); });
+    });
+    var de = eixo === "y" ? "translateY(8px)" : "translateX(30px) scale(.985)";
+    var para = eixo === "y" ? "translateY(-8px)" : "translateX(-30px) scale(.985)";
+    var curva = "cubic-bezier(.22,.61,.36,1)";
+    entra.animate(
+      [{ opacity: 0, transform: de }, { opacity: 1, transform: "translate(0,0) scale(1)" }],
+      { duration: TRANSICAO, easing: curva, fill: "both" }
+    );
+    if (sai && sai !== entra) {
+      var anim = sai.animate(
+        [{ opacity: 1, transform: "translate(0,0) scale(1)" }, { opacity: 0, transform: para }],
+        { duration: TRANSICAO, easing: curva, fill: "both" }
+      );
+      var limpar = function () { sai.classList.remove("saindo"); };
+      if (anim.finished && anim.finished.then) anim.finished.then(limpar, limpar);
+      else setTimeout(limpar, TRANSICAO + 30);
+    }
+  }
   function mostrar(i) {
     var anterior = telas[atual];
+    var legendaAnterior = legendas[atual];
     atual = ((i % telas.length) + telas.length) % telas.length;
+    var trocou = anterior !== telas[atual];
     telas.forEach(function (t, j) {
       t.classList.toggle("ativa", j === atual);
-      t.classList.toggle("saindo", j !== atual && t === anterior && anterior !== telas[atual]);
+      t.classList.toggle("saindo", trocou && t === anterior);
     });
-    legendas.forEach(function (l, j) { l.classList.toggle("ativa", j === atual); });
+    legendas.forEach(function (l, j) {
+      l.classList.toggle("ativa", j === atual);
+      l.classList.toggle("saindo", trocou && l === legendaAnterior);
+    });
+    if (trocou) {
+      cruzar(anterior, telas[atual], "x");
+      cruzar(legendaAnterior, legendas[atual], "y");
+    }
     pontos.forEach(function (pt, j) { pt.classList.toggle("ativo", j === atual); });
     inicio = Date.now();
     restoAoPausar = DURACAO;
