@@ -5638,16 +5638,17 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
         var st=document.getElementById("fbStatus"), btn=this;
         if(msg.length<4){st.textContent="Escreva um pouquinho mais pra gente entender, por favor.";return;}
         btn.disabled=true;btn.textContent="Enviando…";st.textContent="";
-        fetch("https://formsubmit.co/ajax/contato@direitosclaros.com.br",{
+        fetch("https://api.web3forms.com/submit",{
           method:"POST",
           headers:{"Content-Type":"application/json","Accept":"application/json"},
           body:JSON.stringify({
-            _subject:"["+tipo+"] Direitos Claros — feedback do site",
-            tipo:tipo, mensagem:msg,
-            pagina:location.href, _template:"table", _captcha:"false"
+            access_key:"e16aa8d2-00eb-4304-9f84-21d4e79b5bf7",
+            subject:"["+tipo+"] Direitos Claros — feedback do site",
+            from_name:"Feedback Direitos Claros",
+            tipo:tipo, mensagem:msg, pagina:location.href
           })
         }).then(function(r){return r.json();}).then(function(d){
-          if(d&&(d.success==="true"||d.success===true)){
+          if(d&&d.success===true){
             st.innerHTML="<strong>Obrigado pelo feedback!</strong> Já chegou pra gente.";
             document.getElementById("fbMensagem").value="";
             btn.textContent="Enviado ✓";
