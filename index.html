@@ -1212,6 +1212,30 @@
     .faq-panel-inner { overflow: hidden; }
     .faq-panel-inner p { padding: 0 4px 16px; font-size: 14px; color: var(--text-secondary); line-height: 1.65; }
 
+    .app-download {
+      margin: 54px 0 8px;
+      padding: 28px;
+      border: 1px solid var(--primary-border);
+      border-radius: var(--r-xl);
+      background: linear-gradient(135deg, var(--primary-soft), var(--surface));
+      box-shadow: var(--shadow-sm);
+    }
+    .app-download h2 { margin: 0 0 8px; }
+    .app-download p { color: var(--text-secondary); line-height: 1.65; max-width: 720px; }
+    .app-download .app-meta { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+    .btn-app-download {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 16px; padding: 14px 22px; min-height: 52px;
+      border-radius: var(--r-pill); background: var(--primary-hover);
+      color: #FFFFFF; font-weight: 800; text-decoration: none;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-app-download:hover { background: var(--primary); }
+    @media (max-width: 640px) {
+      .app-download { padding: 22px 18px; margin-top: 40px; }
+      .btn-app-download { width: 100%; justify-content: center; box-sizing: border-box; }
+    }
+
     .site-footer {
       margin-top: auto;
       border-top: 1px solid var(--border);
@@ -1457,7 +1481,7 @@
       /* Fora do papel: hero/slogan inteiro, navegação, rodapé, guias/FAQ,
          flutuante, avisos e toda ferramenta que não é a ativa */
       #scrollProgress, .ambient-bg, .site-header, .hero, .tabs-shell,
-      .faq-section, .site-footer, .floating-home-btn, .toast-container,
+      .faq-section, .app-download, .site-footer, .floating-home-btn, .toast-container,
       .action-row, .dias-actions, .dropzone, .import-row, .chips-row,
       .cat-filter-row, .tools-toolbar, #cmpOccDrop, .ocr-progress,
       .tab-panel:not(.active), button {
@@ -2456,6 +2480,14 @@ Plano de saúde 95,50</textarea>
       </div>
     </section>
 
+    <!-- APLICATIVO ANDROID -->
+    <section class="app-download" aria-label="Aplicativo Android do Direitos Claros">
+      <h2 class="section-h2">Direitos Claros no seu celular, sem navegador</h2>
+      <p>Baixe o aplicativo Android e use as mesmas ferramentas <strong>100% offline</strong>: rescisão, contracheque com foto ou PDF, tradutor de cartas, CPF ou CNPJ 2027 e as 16 ferramentas. Sem anúncio, sem cadastro e sem gastar bateria com o navegador aberto.</p>
+      <a class="btn-app-download" href="/app/direitos-claros.apk" download>⬇ Baixar o aplicativo Android</a>
+      <p class="app-meta">Versão 2.9 · cerca de 9 MB · Android 7 ou mais novo. O aplicativo ainda não está na Play Store: ao instalar, o celular pode pedir para você permitir a instalação. Baixe só daqui, do direitosclaros.com.br — se alguém mandar o arquivo por outro lugar, não instale.</p>
+    </section>
+
     <!-- FAQ ACORDEÃO -->
     <section class="faq-section" aria-label="Perguntas frequentes">
       <h2 class="section-h2">Perguntas frequentes</h2>
@@ -2508,7 +2540,7 @@ Plano de saúde 95,50</textarea>
         </a>
         <div class="footer-disclaimer">
           Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a><br>
-          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a>
+          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a>
         </div>
       </div>
 
