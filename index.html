@@ -2175,53 +2175,6 @@ Plano de saúde 95,50</textarea>
             <button type="button" class="btn btn-secondary btn-sm" id="btnCcExemplo">Carregar exemplo</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btnCcLimpar">Limpar</button>
           </div>
-        </div>
-
-        <div>
-          <div class="cc-cabecalho" id="ccCabecalho" hidden>
-            <h3>Dados do contracheque</h3>
-            <div class="cc-cabecalho-grid" id="ccCabecalhoGrid"></div>
-            <p class="cc-cabecalho-nota">Esses dados são lidos aqui no seu aparelho e não são enviados para nenhum servidor. O CPF aparece escondido por segurança, para não vazar se você tirar um print da tela: toque em “Mostrar CPF” só se precisar conferir. Se algum dado não estiver no contracheque ou a leitura não conseguir enxergar, a caixinha dele simplesmente não aparece — a gente não inventa. E atenção: o FGTS do mês é depósito que a empresa faz na sua conta do FGTS, não sai do seu salário — por isso ele fica aqui nas caixinhas, fora da lista de descontos. A base de cálculo também é só informação: é o valor sobre o qual os percentuais foram calculados.</p>
-          </div>
-          <div class="kpi-grid-4">
-            <div class="kpi-box">
-              <div class="kpi-box-label">Total descontos</div>
-              <div class="kpi-box-val" id="ccTotal">R$ 0,00</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-box-label">Itens</div>
-              <div class="kpi-box-val" id="ccQtd">0</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-box-label">% do salário</div>
-              <div class="kpi-box-val" id="ccPct">—</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-box-label">Status</div>
-              <div class="kpi-box-val ok" id="ccStatus">OK</div>
-            </div>
-          </div>
-
-          <div id="ccAlertas"></div>
-
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Descrição</th>
-                  <th class="num">Valor</th>
-                  <th class="num">% Sal.</th>
-                  <th>Análise</th>
-                </tr>
-              </thead>
-              <tbody id="ccTabela"></tbody>
-            </table>
-          </div>
-
-          <div class="action-row">
-            <button type="button" class="btn btn-secondary" id="btnPrintContracheque" style="width:100%;min-height:48px">Imprimir conferência</button>
-          </div>
-
 <div class="cc-tab-calc-card"><div class="cc-tab-calc">
               <h3>Teste com o seu salário</h3>
               <p class="import-status">Digite o salário bruto e veja na hora quanto sai de INSS e de Imposto de Renda — e compare com o desconto da sua folha aqui em cima.</p>
@@ -2282,6 +2235,54 @@ Plano de saúde 95,50</textarea>
             </div>
             <p class="import-status">A base do Imposto de Renda é o salário <strong>depois</strong> do desconto do INSS (e de dependentes, quando houver).</p>
           </details>
+        </div>
+
+        <div>
+          <div class="cc-cabecalho" id="ccCabecalho" hidden>
+            <h3>Dados do contracheque</h3>
+            <div class="cc-cabecalho-grid" id="ccCabecalhoGrid"></div>
+            <p class="cc-cabecalho-nota">Esses dados são lidos aqui no seu aparelho e não são enviados para nenhum servidor. O CPF aparece escondido por segurança, para não vazar se você tirar um print da tela: toque em “Mostrar CPF” só se precisar conferir. Se algum dado não estiver no contracheque ou a leitura não conseguir enxergar, a caixinha dele simplesmente não aparece — a gente não inventa. E atenção: o FGTS do mês é depósito que a empresa faz na sua conta do FGTS, não sai do seu salário — por isso ele fica aqui nas caixinhas, fora da lista de descontos. A base de cálculo também é só informação: é o valor sobre o qual os percentuais foram calculados.</p>
+          </div>
+          <div class="kpi-grid-4">
+            <div class="kpi-box">
+              <div class="kpi-box-label">Total descontos</div>
+              <div class="kpi-box-val" id="ccTotal">R$ 0,00</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">Itens</div>
+              <div class="kpi-box-val" id="ccQtd">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">% do salário</div>
+              <div class="kpi-box-val" id="ccPct">—</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-box-label">Status</div>
+              <div class="kpi-box-val ok" id="ccStatus">OK</div>
+            </div>
+          </div>
+
+          <div id="ccAlertas"></div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th class="num">Valor</th>
+                  <th class="num">% Sal.</th>
+                  <th>Análise</th>
+                </tr>
+              </thead>
+              <tbody id="ccTabela"></tbody>
+            </table>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn btn-secondary" id="btnPrintContracheque" style="width:100%;min-height:48px">Imprimir conferência</button>
+          </div>
+
+
         </div>
       </div>
     </section>
