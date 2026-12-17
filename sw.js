@@ -6,7 +6,7 @@
    para a cópia antiga ser limpa na ativação. Mesmo sem trocar, o HTML é
    buscado na rede primeiro quando há internet, então correção nova aparece
    sem precisar limpar cache na mão. */
-const VERSION = "dc-v32-2026-12-17";
+const VERSION = "dc-v33-2026-12-17";
 const CACHE_PAGINAS = VERSION + "-paginas";
 const CACHE_BIBLIOTECAS = "dc-bibliotecas-v1"; // fica entre versões: OCR/PDF já baixados não baixam de novo
 
