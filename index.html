@@ -1221,10 +1221,78 @@
       border-radius: var(--r-xl);
       background: linear-gradient(135deg, var(--primary-soft), var(--surface));
       box-shadow: var(--shadow-sm);
+      display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+      gap: 28px; align-items: center; overflow: hidden;
     }
     .app-download h2 { margin: 0 0 8px; }
     .app-download p { color: var(--text-secondary); line-height: 1.65; max-width: 720px; }
     .app-download .app-meta { font-size: 13px; color: var(--text-muted); margin-top: 12px; }
+    /* Animação do aplicativo: celular em CSS, leve, sem biblioteca */
+    .app-art { position: relative; min-height: 320px; display: grid; place-items: center; }
+    .app-art::before {
+      content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(16,185,129,.28), rgba(16,185,129,0) 68%);
+    }
+    .app-phone {
+      position: relative; width: 190px; padding: 10px; border-radius: 34px;
+      background: #0B1220; box-shadow: 0 24px 48px rgba(2,44,34,.35);
+      transform: rotate(4deg); animation: appFlutua 5s ease-in-out infinite;
+    }
+    .app-phone-screen {
+      border-radius: 26px; overflow: hidden; background: #F3F7F4; color: #0F172A;
+      font-size: 12px; line-height: 1.35;
+    }
+    .app-phone-top {
+      background: linear-gradient(135deg, #0B8A63, #047857 60%, #064E3B); color: #fff;
+      padding: 16px 14px 14px; border-radius: 0 0 18px 18px;
+    }
+    .app-phone-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+    .app-phone-brand svg { width: 30px; height: 30px; border-radius: 8px; flex: none; }
+    .app-phone-top small { display: block; margin-top: 6px; color: #A7F3D0; font-size: 10.5px; }
+    .app-phone-cards { display: grid; gap: 8px; padding: 12px; }
+    .app-phone-card {
+      background: #fff; border: 1px solid #DCE7E0; border-radius: 14px; padding: 10px 12px;
+      box-shadow: 0 3px 10px rgba(6,78,59,.07);
+    }
+    .app-phone-card b { display: block; font-size: 12.5px; }
+    .app-phone-card span { color: #64748B; font-size: 11px; }
+    .app-phone-card.menor {
+      background: linear-gradient(135deg, #059669, #047857); border-color: #047857; color: #fff;
+    }
+    .app-phone-card.menor span { color: #D1FAE5; }
+    .app-phone-card .selo {
+      display: inline-block; background: #FEF3C7; color: #92400E; font-weight: 800;
+      font-size: 9.5px; padding: 2px 8px; border-radius: 999px; margin-bottom: 5px;
+    }
+    .app-phone-nav {
+      display: flex; justify-content: space-around; padding: 9px 6px 11px;
+      border-top: 1px solid #DCE7E0; background: #fff; font-size: 15px;
+    }
+    .app-chip {
+      position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+      background: var(--surface); color: var(--text); border: 1px solid var(--primary-border);
+      box-shadow: 0 10px 24px rgba(2,44,34,.18); white-space: nowrap;
+      animation: appFlutua 6s ease-in-out infinite;
+    }
+    .app-chip-offline { top: 26px; left: 2%; color: var(--primary-hover); }
+    .app-chip-print { bottom: 34px; right: 0; animation-delay: -2s; }
+    .app-chip-menor {
+      top: 46%; left: 0; background: #047857; color: #fff; border-color: #047857;
+      animation-delay: -4s;
+    }
+    @keyframes appFlutua {
+      0%, 100% { transform: translateY(0) rotate(4deg); }
+      50% { transform: translateY(-10px) rotate(2.5deg); }
+    }
+    .app-chip { animation-name: appFlutuaChip; }
+    @keyframes appFlutuaChip {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .app-phone, .app-chip { animation: none; }
+    }
     .btn-app-download {
       display: inline-flex; align-items: center; gap: 8px;
       margin-top: 16px; padding: 14px 22px; min-height: 52px;
@@ -1233,9 +1301,18 @@
       box-shadow: var(--shadow-sm);
     }
     .btn-app-download:hover { background: var(--primary); }
+    @media (max-width: 820px) {
+      .app-download { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .app-art { min-height: 300px; margin-top: 6px; }
+    }
     @media (max-width: 640px) {
       .app-download { padding: 22px 18px; margin-top: 40px; }
       .btn-app-download { width: 100%; justify-content: center; box-sizing: border-box; }
+      .app-art { min-height: 285px; }
+      .app-phone { width: 168px; }
+      .app-chip { font-size: 11.5px; padding: 7px 10px; }
+      .app-chip-offline { left: 0; }
+      .app-chip-menor { left: 0; }
     }
 
     .site-footer {
@@ -2492,10 +2569,34 @@ Plano de saúde 95,50</textarea>
 
     <!-- APLICATIVO ANDROID -->
     <section class="app-download" aria-label="Aplicativo Android do Direitos Claros">
-      <h2 class="section-h2">Direitos Claros no seu celular, sem navegador</h2>
-      <p>Baixe o aplicativo Android e use as mesmas ferramentas <strong>100% offline</strong>: rescisão, contracheque com foto ou PDF, tradutor de cartas, CPF ou CNPJ 2027 e as 16 ferramentas. Sem anúncio, sem cadastro e sem gastar bateria com o navegador aberto.</p>
-      <a class="btn-app-download" href="/app/direitos-claros.apk" download>⬇ Baixar o aplicativo Android</a>
-      <p class="app-meta">Versão 2.9 · cerca de 9 MB · Android 7 ou mais novo. O aplicativo ainda não está na Play Store: ao instalar, o celular pode pedir para você permitir a instalação. Baixe só daqui, do direitosclaros.com.br — se alguém mandar o arquivo por outro lugar, não instale.</p>
+      <div class="app-download-texto">
+        <h2 class="section-h2">Direitos Claros no seu celular, sem navegador</h2>
+        <p>Baixe o aplicativo Android e use as mesmas ferramentas <strong>100% offline</strong>: rescisão, contracheque com foto ou PDF, tradutor de cartas, CPF ou CNPJ 2027 e as 16 ferramentas. Sem anúncio, sem cadastro e sem gastar bateria com o navegador aberto.</p>
+        <a class="btn-app-download" href="/app/direitos-claros.apk" download>⬇ Baixar o aplicativo Android</a>
+        <p class="app-meta">Versão 2.9 · cerca de 9 MB · Android 7 ou mais novo. O aplicativo ainda não está na Play Store: ao instalar, o celular pode pedir para você permitir a instalação. Baixe só daqui, do direitosclaros.com.br — se alguém mandar o arquivo por outro lugar, não instale.</p>
+      </div>
+      <div class="app-art" aria-hidden="true">
+        <span class="app-chip app-chip-offline">● 100% offline</span>
+        <span class="app-chip app-chip-menor">★ Menor custo</span>
+        <span class="app-chip app-chip-print">🖼 Compartilhar print</span>
+        <div class="app-phone">
+          <div class="app-phone-screen">
+            <div class="app-phone-top">
+              <div class="app-phone-brand">
+                <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><rect width="512" height="512" rx="148" fill="#ECFDF5"/><rect x="10" y="10" width="492" height="492" rx="138" fill="none" stroke="#A7F3D0" stroke-width="20"/><path d="M256 101 L384 151 V253 C384 329 329 388 256 411 C183 388 128 329 128 253 V151 Z" fill="#059669" fill-opacity="0.14" stroke="#059669" stroke-width="30" stroke-linejoin="round"/><line x1="256" y1="168" x2="256" y2="317" stroke="#059669" stroke-width="30" stroke-linecap="round"/><line x1="182" y1="209" x2="330" y2="209" stroke="#059669" stroke-width="30" stroke-linecap="round"/><path d="M182 209 L159 263 H205 Z" fill="#059669"/><path d="M330 209 L307 263 H353 Z" fill="#059669"/><line x1="216" y1="317" x2="296" y2="317" stroke="#059669" stroke-width="30" stroke-linecap="round"/></svg>
+                Direitos Claros
+              </div>
+              <small>Seu dinheiro, em português claro.</small>
+            </div>
+            <div class="app-phone-cards">
+              <div class="app-phone-card"><b>🧾 Rescisão e Férias</b><span>Verba por verba</span></div>
+              <div class="app-phone-card"><b>🔎 Contracheque</b><span>Foto ou PDF, no aparelho</span></div>
+              <div class="app-phone-card menor"><span class="selo">★ MENOR CUSTO</span><b>CPF ou CNPJ 2027?</b><span>MEI · R$ 93,05/mês</span></div>
+            </div>
+            <div class="app-phone-nav"><span>🏠</span><span>🧾</span><span>🔎</span><span>✉️</span><span>🪪</span></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- FAQ ACORDEÃO -->
