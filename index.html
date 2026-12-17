@@ -2963,7 +2963,8 @@ Plano de saúde 95,50</textarea>
         </a>
         <div class="footer-disclaimer">
           Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a><br>
-          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a>
+          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a><br>
+          <span id="contadorVisitas" hidden>👁 <span id="contadorVisitasNum"></span> visitas</span>
         </div>
       </div>
 
@@ -2975,6 +2976,21 @@ Plano de saúde 95,50</textarea>
       </div>
     </div>
   </footer>
+  <script>
+  (function(){
+    var base='https://api.counterapi.dev/v2/direitosclaros/visitas-direitosclaros';
+    var hoje=new Date().toISOString().slice(0,10), chave='dc-visita-'+hoje, ja=false;
+    try{ ja=!!localStorage.getItem(chave); }catch(e){}
+    fetch(base+(ja?'':'/up')).then(function(r){return r.json();}).then(function(j){
+      var n=j&&j.data&&j.data.up_count;
+      if(typeof n==='number'){
+        if(!ja){ try{ localStorage.setItem(chave,'1'); }catch(e){} }
+        document.getElementById('contadorVisitasNum').textContent=n.toLocaleString('pt-BR');
+        document.getElementById('contadorVisitas').hidden=false;
+      }
+    }).catch(function(){});
+  })();
+  </script>
 
   <!-- Botão flutuante discreto -->
   <button type="button" id="btnFeedback" class="floating-feedback-btn">Envie seu feedback</button>
