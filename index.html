@@ -777,6 +777,9 @@
     .kpi-box-val.ok { color: var(--primary); }
     .kpi-box-val.warn { color: var(--amber); }
 
+    .cc-tabela { margin-top: 16px; border: 1px solid var(--border, #E2E8F0); border-radius: 14px; padding: 14px 16px; }
+    .cc-tabela summary { cursor: pointer; font-weight: 800; font-size: 15px; min-height: 44px; display: flex; align-items: center; }
+    .cc-tabela .data-table-wrap { margin: 10px 0; }
     .cc-cabecalho { margin-bottom: 18px; }
     .cc-cabecalho h3 { font-size: 15px; margin: 0 0 10px; }
     .cc-cabecalho-grid {
@@ -2198,6 +2201,42 @@ Plano de saúde 95,50</textarea>
           <div class="action-row">
             <button type="button" class="btn btn-secondary" id="btnPrintContracheque" style="width:100%;min-height:48px">Imprimir conferência</button>
           </div>
+
+          <details class="cc-tabela" id="ccTabelaInssIr">
+            <summary>📋 Tabela do INSS e do Imposto de Renda 2026 — confira o desconto da folha</summary>
+            <p class="import-status">INSS é desconto, então a tabela fica aqui: compare o valor que a empresa descontou com o que deveria descontar pelo seu salário. O desconto do INSS é <strong>progressivo</strong>: cada faixa paga a sua alíquota só sobre o pedaço do salário que cai nela, não a alíquota maior sobre tudo.</p>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>INSS do empregado (CLT)</th><th class="num">Alíquota</th></tr></thead>
+                <tbody>
+                  <tr><td>até R$ 1.621,00</td><td class="num">7,5%</td></tr>
+                  <tr><td>de R$ 1.621,01 até R$ 2.902,84</td><td class="num">9%</td></tr>
+                  <tr><td>de R$ 2.902,85 até R$ 4.354,27</td><td class="num">12%</td></tr>
+                  <tr><td>de R$ 4.354,28 até R$ 8.475,55 (teto)</td><td class="num">14%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="import-status">Acima do teto de R$ 8.475,55 o desconto para de crescer: o máximo em 2026 é <strong>R$ 988,09</strong> por mês. Quem paga por conta própria: facultativo baixa renda 5% = R$ 81,05; plano simplificado 11% = R$ 178,31; plano normal 20% = de R$ 324,20 até R$ 1.695,11 (menos de 20% não dá aposentadoria por tempo de contribuição; MEI paga o DAS, que já inclui o INSS).</p>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Imposto de Renda mensal</th><th class="num">Alíquota</th><th class="num">Deduzir</th></tr></thead>
+                <tbody>
+                  <tr><td>até R$ 2.428,80</td><td class="num">isento</td><td class="num">—</td></tr>
+                  <tr><td>de R$ 2.428,81 até R$ 2.826,65</td><td class="num">7,5%</td><td class="num">R$ 182,16</td></tr>
+                  <tr><td>de R$ 2.826,66 até R$ 3.751,05</td><td class="num">15%</td><td class="num">R$ 394,16</td></tr>
+                  <tr><td>de R$ 3.751,06 até R$ 4.664,68</td><td class="num">22,5%</td><td class="num">R$ 675,49</td></tr>
+                  <tr><td>acima de R$ 4.664,68</td><td class="num">27,5%</td><td class="num">R$ 908,73</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="import-status">A base do Imposto de Renda é o salário <strong>depois</strong> do desconto do INSS (e de dependentes, quando houver).</p>
+            <div class="field" style="margin-top:12px">
+              <label for="ccTabSal">Teste com o seu salário bruto (R$)</label>
+              <input id="ccTabSal" type="number" min="0" step="50" value="2500" placeholder="Ex: 2500">
+            </div>
+            <p class="import-status" id="ccTabOut" aria-live="polite"></p>
+            <p class="import-status">Estimativa educativa, sem dependentes nem outros descontos. Se o desconto da sua folha for bem diferente do calculado aqui, vale perguntar no RH com o contracheque na mão — calma e papel na mão protegem você.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -4502,6 +4541,39 @@ Plano de saúde 95,50</textarea>
         $("ccDesc").value = "";
         conferirDescontos();
       });
+
+      /* Tabela INSS/IRPF 2026 dentro do conferidor: mesmos números das
+         calculadoras, para comparar com o desconto da folha. */
+      (function () {
+        const salEl = $("ccTabSal"), outEl = $("ccTabOut");
+        if (!salEl || !outEl) return;
+        const moeda = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+        function inss2026(s) {
+          const faixas = [[1621, .075], [2902.84, .09], [4354.27, .12], [8475.55, .14]];
+          let ant = 0, total = 0;
+          for (const [teto, aliq] of faixas) {
+            if (s <= ant) break;
+            total += (Math.min(s, teto) - ant) * aliq;
+            ant = teto;
+          }
+          return total;
+        }
+        function ir2026(base) {
+          const t = [[2428.80, 0, 0], [2826.65, .075, 182.16], [3751.05, .15, 394.16], [4664.68, .225, 675.49], [Infinity, .275, 908.73]];
+          for (const [limite, aliq, deduzir] of t) if (base <= limite) return Math.max(0, base * aliq - deduzir);
+          return 0;
+        }
+        function atualizar() {
+          const s = parseFloat(salEl.value) || 0;
+          if (s <= 0) { outEl.textContent = "Digite o salário bruto para ver quanto deveria descontar de INSS e de Imposto de Renda."; return; }
+          const inss = inss2026(s), ir = ir2026(s - inss);
+          outEl.innerHTML = "Salário de <strong>" + moeda(s) + "</strong> → INSS de <strong>" + moeda(inss) + "</strong> e Imposto de Renda de <strong>" + moeda(ir) + "</strong>. Sobram <strong>" + moeda(s - inss - ir) + "</strong> antes de outros descontos. Compare com os descontos da sua folha aqui em cima.";
+        }
+        salEl.addEventListener("input", atualizar);
+        const refEl = $("ccSalRef");
+        if (refEl) refEl.addEventListener("input", () => { if (refEl.value) { salEl.value = refEl.value; atualizar(); } });
+        atualizar();
+      })();
 
       /* ======================================================================
          ABA 3: TRADUTOR DE CARTAS (BANCO E GOVERNO)
