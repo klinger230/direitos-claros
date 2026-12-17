@@ -1779,6 +1779,11 @@
       body.print-cpfcnpj #cmpPlanoPrint th, body.print-cpfcnpj #cmpPlanoPrint td { border:1px solid #94A3B8; padding:8px 10px; text-align:left; }
       body.print-cpfcnpj #cmpPlanoPrint .cmp-plano-aviso { border:1px solid #94A3B8; border-radius:8px; padding:12px 14px; margin-top:16px; break-inside:avoid; }
       .cmp-countdown, .cmp-examples, .cmp-actions, .cmp-share-status { display:none !important; }
+      body.print-contas .tab-panel:not(#panel-contas) { display: none !important; }
+      body.print-contas #panel-contas { display: block !important; }
+      body.print-teste .tab-panel:not(#panel-contracheque) { display: none !important; }
+      body.print-teste #panel-contracheque { display: block !important; }
+      body.print-teste #panel-contracheque .panel-card > *:not(.cc-tab-calc-card) { display: none !important; }
       body.print-tradutor .tab-panel:not(#panel-tradutor) { display: none !important; }
       body.print-tradutor #panel-tradutor { display: block !important; }
       body.print-tradutor #panel-tradutor .trad-input-col,
@@ -2208,6 +2213,7 @@ Plano de saúde 95,50</textarea>
               <h4>Como o INSS foi calculado, faixa a faixa</h4>
               <ul class="cc-tab-faixas" id="ccTabFaixas"></ul>
               <p class="import-status">Estimativa educativa com as tabelas de 2026, sem contar dependentes, pensão, vale-transporte e outros descontos do seu contracheque. Se o desconto da sua folha for bem diferente do calculado aqui, vale perguntar no RH com o contracheque na mão — calma e papel na mão protegem você.</p>
+              <button type="button" class="btn btn-secondary" id="btnPrintTesteSalario" style="width:100%;min-height:48px">Imprimir teste de salário</button>
             </div></div>
 
         </div>
@@ -2282,7 +2288,7 @@ Plano de saúde 95,50</textarea>
                 </tbody>
               </table>
             </div>
-            <p class="import-status">A base do Imposto de Renda é o salário <strong>depois</strong> do desconto do INSS (e de dependentes, quando houver).</p>
+            <p class="import-status">A base do Imposto de Renda é o salário <strong>depois</strong> do desconto do INSS (e de dependentes, quando houver). <strong>Novidade de 2026:</strong> pela Lei 15.270/2025, quem ganha até <strong>R$ 5.000 por mês não paga Imposto de Renda</strong>, e quem ganha até R$ 7.350 paga menos, com redução que diminui aos poucos. O teste de salário aqui em cima já conta isso.</p>
           </details>
           </div>
 
@@ -2366,7 +2372,7 @@ Plano de saúde 95,50</textarea>
             <h2 class="section-h2">Contas do trabalhador</h2>
             <p class="section-desc" style="margin-bottom:0">Ajuste os números abaixo e veja todas as contas atualizadas na hora.</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyContas">Copiar todas as contas</button>
+          <span style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" id="btnCopyContas">Copiar todas as contas</button><button type="button" class="btn btn-secondary btn-sm" id="btnPrintContas">Imprimir contas</button></span>
         </div>
 
         <div class="params-bar">
@@ -2428,7 +2434,7 @@ Plano de saúde 95,50</textarea>
         <div class="cmp-actions">
           <button type="button" class="btn btn-primary" id="btnCmpWhats">Compartilhar imagem no WhatsApp</button>
           <button type="button" class="btn btn-secondary" id="btnCmpCopy">Copiar imagem</button>
-          <button type="button" class="btn btn-secondary" id="btnCmpPrint">Imprimir plano de regularização</button>
+          <button type="button" class="btn btn-secondary" id="btnCmpPrint">Imprimir comparação e plano de regularização</button>
         </div>
         <p class="cmp-share-status" id="cmpShareStatus" role="status"></p>
         <p class="cmp-text-links">Prefiro texto: <button type="button" id="btnCmpWhatsTexto">WhatsApp em texto</button> · <button type="button" id="btnCmpCopyTexto">copiar texto</button></p>
@@ -2466,7 +2472,7 @@ Plano de saúde 95,50</textarea>
         const ano=fat*12;
         const aliq=0.105*(1-red/100);
         // IR carnê-leão simplificado 2026 (estimativa): base fat*0.8? usa tabela mensal progressiva sobre fat
-        function ir(b){const t=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[1e12,.275,908.73]];for(const[l,a,d]of t)if(b<=l)return Math.max(0,b*a-d);return 0;}
+        function ir(b){const t=[[2428.80,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[1e12,.275,908.73]];let v=0;for(const[l,a,d]of t){if(b<=l){v=Math.max(0,b*a-d);break;}}let r=0;if(b<=5000)r=Math.min(v,312.89);else if(b<=7350)r=Math.min(v,Math.max(0,978.62-0.133145*b));return Math.max(0,v-r);}
         const inss=Math.min(fat*0.20,8475.55*0.20);
         const tecnico=fat*aliq+ir(fat)+inss;
         const nanoOk=mei&&ano<55000;
@@ -2933,7 +2939,7 @@ Plano de saúde 95,50</textarea>
         </a>
         <div class="footer-disclaimer">
           Estimativa educativa — não substitui contador ou advogado. Feito pelo Klinger · <a href="https://klingersa.com.br/" target="_blank" rel="noopener">klingersa.com.br</a><br>
-          Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a>
+          <button type="button" class="btn btn-primary" id="btnFeedback" style="min-height:52px;font-size:17px;margin-bottom:14px">Envie seu feedback</button><br>Contato: <a href="mailto:contato@direitosclaros.com.br">contato@direitosclaros.com.br</a> · <a href="/app/direitos-claros.apk" download>Baixar o aplicativo Android</a> · <a href="/privacidade/">Política de Privacidade</a>
         </div>
       </div>
 
@@ -3225,6 +3231,8 @@ Plano de saúde 95,50</textarea>
       $("btnPrintAmbos").addEventListener("click", () => imprimirComEscopo("print-ambos"));
       $("btnPrintDias").addEventListener("click", () => imprimirComEscopo("print-dias"));
       $("btnPrintContracheque").addEventListener("click", () => imprimirComEscopo("print-contracheque"));
+      $("btnPrintContas").addEventListener("click", () => imprimirComEscopo("print-contas"));
+      $("btnPrintTesteSalario").addEventListener("click", () => imprimirComEscopo("print-teste"));
 
       /* ======================================================================
          CALCULADORA DE DIAS (abaixo da rescisão, mesma aba)
@@ -4610,12 +4618,20 @@ Plano de saúde 95,50</textarea>
           }
           return { total, linhas };
         }
-        function irDetalhe(base) {
+        function irDetalhe(base, bruto) {
           const t = [[2428.80, 0, 0], [2826.65, .075, 182.16], [3751.05, .15, 394.16], [4664.68, .225, 675.49], [Infinity, .275, 908.73]];
-          for (const [limite, aliq, deduzir] of t) {
-            if (base <= limite) return { valor: Math.max(0, base * aliq - deduzir), aliq };
+          let imposto = 0, aliq = 0;
+          for (const [limite, a, deduzir] of t) {
+            if (base <= limite) { imposto = Math.max(0, base * a - deduzir); aliq = a; break; }
           }
-          return { valor: 0, aliq: 0 };
+          /* Lei 15.270/2025, valendo desde janeiro de 2026: quem ganha
+             até R$ 5.000/mês não paga Imposto de Renda; de R$ 5.000,01
+             a R$ 7.350 a redução diminui aos poucos. A faixa é pelo
+             salário bruto, antes do INSS. */
+          let reducao = 0;
+          if (bruto <= 5000) reducao = Math.min(imposto, 312.89);
+          else if (bruto <= 7350) reducao = Math.min(imposto, Math.max(0, 978.62 - 0.133145 * bruto));
+          return { valor: Math.max(0, imposto - reducao), aliq, reducao, impostoTabela: imposto };
         }
         function atualizar() {
           const s = parseFloat(salEl.value) || 0;
@@ -4627,13 +4643,17 @@ Plano de saúde 95,50</textarea>
             faixasEl.innerHTML = "<li>Digite o salário bruto para ver o cálculo faixa a faixa.</li>";
             return;
           }
-          const inss = inssDetalhe(s), base = s - inss.total, ir = irDetalhe(base);
+          const inss = inssDetalhe(s), base = s - Math.max(inss.total, 607.20), ir = irDetalhe(base, s); /* desconto simplificado de R$ 607,20 quando ele é maior que o INSS, como a folha faz */
           inssEl.textContent = "− " + moeda(inss.total);
           irEl.textContent = "− " + moeda(ir.valor);
           sobraEl.textContent = moeda(s - inss.total - ir.valor);
-          notaEl.textContent = ir.aliq === 0
-            ? "sobre " + moeda(base) + " (salário − INSS), faixa isenta"
-            : "sobre " + moeda(base) + " (salário − INSS), alíquota de " + (ir.aliq * 100).toLocaleString("pt-BR") + "%";
+          notaEl.textContent = ir.valor === 0 && s <= 5000
+            ? "isento: quem ganha até R$ 5.000 não paga Imposto de Renda (Lei 15.270/2025)"
+            : ir.reducao > 0
+              ? "seria " + moeda(ir.impostoTabela) + ", mas a redução da Lei 15.270/2025 abate " + moeda(ir.reducao)
+              : ir.aliq === 0
+                ? "sobre " + moeda(base) + " (salário − INSS), faixa isenta"
+                : "sobre " + moeda(base) + " (salário − INSS), alíquota de " + (ir.aliq * 100).toLocaleString("pt-BR") + "%";
           faixasEl.innerHTML = inss.linhas.map(l =>
             "<li>" + (l.aliq * 100).toLocaleString("pt-BR") + "% sobre " + moeda(l.base) +
             " (de " + moeda(l.de) + " a " + moeda(l.ate) + ") = <strong>" + moeda(l.valor) + "</strong></li>"
@@ -5549,5 +5569,79 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
   }
 })();
 </script>
+
+    <div id="feedbackModal" hidden role="dialog" aria-modal="true" aria-labelledby="feedbackTitulo" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center;padding:0">
+      <div style="background:var(--surface);color:var(--text);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:24px 22px 28px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <h2 id="feedbackTitulo" style="margin:0;font-size:23px">Envie seu feedback</h2>
+          <button type="button" id="btnFeedbackFechar" aria-label="Fechar" style="min-width:48px;min-height:48px;font-size:22px;background:none;border:1px solid var(--border);border-radius:12px;color:var(--text);cursor:pointer">✕</button>
+        </div>
+        <p style="font-size:16.5px;line-height:1.65;color:var(--text-secondary)">Sem abrir e-mail e sem cadastro: escolha, escreva e envie. Chega direto pra gente.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0">
+          <button type="button" class="fb-tipo" data-fb-tipo="Bug" style="min-height:84px;border-radius:16px;border:2px solid var(--primary);background:rgba(5,150,105,.12);color:var(--text);font:inherit;font-weight:800;font-size:17px;cursor:pointer;padding:12px">🐞<br>Reportar um Bug</button>
+          <button type="button" class="fb-tipo" data-fb-tipo="Ideia" style="min-height:84px;border-radius:16px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-weight:800;font-size:17px;cursor:pointer;padding:12px">💡<br>Enviar uma Ideia</button>
+        </div>
+        <div class="field">
+          <label for="fbMensagem" style="font-size:16.5px">Sua mensagem</label>
+          <textarea id="fbMensagem" rows="5" placeholder="Ex.: o botão de imprimir não funcionou no meu celular…" style="font-size:17px"></textarea>
+        </div>
+        <div class="field">
+          <label for="fbEmail" style="font-size:16.5px">Seu e-mail (só se quiser resposta — opcional)</label>
+          <input id="fbEmail" type="email" placeholder="voce@exemplo.com" style="font-size:17px">
+        </div>
+        <p id="fbStatus" role="status" style="font-size:16.5px;line-height:1.6;min-height:26px"></p>
+        <button type="button" class="btn btn-primary" id="btnFeedbackEnviar" style="width:100%;min-height:56px;font-size:18px">Enviar feedback</button>
+      </div>
+    </div>
+    <script>
+    (function(){
+      var modal=document.getElementById("feedbackModal"), tipo="Bug";
+      function abrir(){modal.hidden=false;document.getElementById("fbMensagem").focus();}
+      function fechar(){modal.hidden=true;}
+      document.getElementById("btnFeedback").addEventListener("click",abrir);
+      document.getElementById("btnFeedbackFechar").addEventListener("click",fechar);
+      modal.addEventListener("click",function(e){if(e.target===modal)fechar();});
+      document.querySelectorAll(".fb-tipo").forEach(function(b){
+        b.addEventListener("click",function(){
+          tipo=b.getAttribute("data-fb-tipo");
+          document.querySelectorAll(".fb-tipo").forEach(function(x){
+            var on=x===b;
+            x.style.borderColor=on?"var(--primary)":"var(--border)";
+            x.style.background=on?"rgba(5,150,105,.12)":"var(--surface)";
+          });
+          document.getElementById("fbMensagem").placeholder=tipo==="Bug"
+            ?"Ex.: o botão de imprimir não funcionou no meu celular…"
+            :"Ex.: seria bom ter uma calculadora de…";
+        });
+      });
+      document.getElementById("btnFeedbackEnviar").addEventListener("click",function(){
+        var msg=document.getElementById("fbMensagem").value.trim();
+        var email=document.getElementById("fbEmail").value.trim();
+        var st=document.getElementById("fbStatus"), btn=this;
+        if(msg.length<4){st.textContent="Escreva um pouquinho mais pra gente entender, por favor.";return;}
+        btn.disabled=true;btn.textContent="Enviando…";st.textContent="";
+        fetch("https://formsubmit.co/ajax/contato@direitosclaros.com.br",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({
+            _subject:"["+tipo+"] Direitos Claros — feedback do site",
+            tipo:tipo, mensagem:msg,
+            email:email||"não informado (não quer resposta)",
+            pagina:location.href, _template:"table", _captcha:"false"
+          })
+        }).then(function(r){return r.json();}).then(function(d){
+          if(d&&(d.success==="true"||d.success===true)){
+            st.innerHTML="<strong>Obrigado pelo feedback!</strong> Já chegou pra gente.";
+            document.getElementById("fbMensagem").value="";
+            btn.textContent="Enviado ✓";
+            setTimeout(function(){fechar();btn.disabled=false;btn.textContent="Enviar feedback";st.textContent="";},2200);
+          }else{throw new Error("falha");}
+        }).catch(function(){
+          btn.disabled=false;btn.textContent="Enviar feedback";
+          st.innerHTML="Não consegui enviar agora. Tente de novo em instantes ou escreva para <a href=\"mailto:contato@direitosclaros.com.br\">contato@direitosclaros.com.br</a>.";
+        });
+      });
+    })();
+    </script>
 </body>
 </html>
