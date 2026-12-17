@@ -3496,12 +3496,8 @@ Plano de saúde 95,50</textarea>
           "\n(Feriados estaduais e municipais não entram na conta.)";
       }
       $("btnCalcDias").addEventListener("click", calcularDias);
-      $("diasFacultativos").addEventListener("change", () => {
-        if ($("diasInicio").value && $("diasFim").value) calcularDias();
-      });
-      ["diasInicio", "diasFim"].forEach(id => $(id).addEventListener("change", () => {
-        if ($("diasInicio").value && $("diasFim").value) calcularDias();
-      }));
+      /* Sem cálculo automático: digitar a data não pode travar o aparelho.
+         Só calcula quando a pessoa clica em Calcular. */
       $("btnLimparDias").addEventListener("click", () => {
         $("diasInicio").value = "";
         $("diasFim").value = "";
@@ -5738,5 +5734,283 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
       });
     })();
     </script>
+
+
+<!-- SIMULADOR v2: sem botoes de imprimir soltos; quadradinho + barra unica; bloquinhos corretos -->
+<style>
+#btnPrintRescisao,#btnPrintAmbos,#btnPrintDias,#btnPrintContracheque,#btnPrintTesteSalario,#btnPrintTradutor,#btnPrintContas,#btnCmpPrint,#btnPrintTop,#btnPrintTools,.tools-print-bar{display:none!important}
+.sel-check{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 18px;border:2px solid #059669;border-radius:14px;cursor:pointer;font-size:18px;font-weight:800;margin:16px 0;background:rgba(5,150,105,.08);width:100%;box-sizing:border-box}
+.sel-check input{width:30px;height:30px;accent-color:#059669;margin:0;cursor:pointer;flex:0 0 auto}
+#selBar{position:fixed;left:12px;right:12px;bottom:96px;z-index:300;background:#052e22;color:#fff;border-radius:18px;padding:14px;display:none;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 18px 40px rgba(0,0,0,.4);max-width:760px;margin:0 auto}
+#selBar.on{display:flex}
+#selBar strong{font-size:17px;margin-right:auto}
+#selBar button{min-height:52px;border:0;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:800;cursor:pointer}
+#selPrint{background:#fff;color:#052e22}#selWhats{background:#25d366;color:#052e22}#selClear{background:transparent;color:#fff;border:2px solid #ffffff66!important}
+#selPrintArea{display:none}
+@media print{
+ body.print-selecionados .tab-panel,body.print-selecionados .faq-section,body.print-selecionados .app-download,body.print-selecionados main.container,body.print-selecionados .site-footer,#selBar{display:none!important}
+ body.print-selecionados #selPrintArea{display:block!important;color:#000}
+ .sel-bloco{border:1.5px solid #059669;border-radius:14px;padding:14px 16px;margin-bottom:14px;break-inside:auto;background:#fff;font-size:13.5px}
+ .sel-bloco h3{margin:0 0 4px;font-size:20px;color:#052e22}
+ .sel-bloco .sel-valor{font-size:30px;font-weight:800;color:#047857;margin:6px 0 12px}
+ .sel-bloco table{width:100%;border-collapse:collapse;font-size:15px}
+ .sel-bloco td{padding:7px 4px;border-top:1px solid #E2E8F0;vertical-align:top}
+ .sel-bloco td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+ .sel-bloco p{margin:6px 0;line-height:1.55;font-size:15px}
+}
+</style>
+<div id="selBar" role="region" aria-label="Itens selecionados">
+  <strong id="selCount"></strong>
+  <button type="button" id="selPrint">🖨 Imprimir</button>
+  <button type="button" id="selWhats">WhatsApp: gerar bloquinhos</button>
+  <button type="button" id="selClear">Limpar</button>
+</div>
+<div id="selPrintArea"></div>
+<script>
+(function(){
+  var testeCard=document.querySelector('.cc-tab-calc-card');
+  var tabela=document.querySelector('.cc-tabela');
+  var colunas=document.querySelectorAll('#panel-contracheque .two-col > div');
+  if(testeCard&&colunas[0]) colunas[0].appendChild(testeCard);
+  if(tabela&&colunas[1]) colunas[1].appendChild(tabela);
+  function txt(sel){var e=document.querySelector(sel);return e?(e.innerText||'').trim():'';}
+  function linhasDe(sel,max){
+    var el=document.querySelector(sel); if(!el) return [];
+    var c=el.cloneNode(true);
+    c.querySelectorAll('button,input,select,textarea,.sel-check').forEach(function(n){n.remove();});
+    var ls=(c.innerText||'').split('\n').map(function(s){return s.trim();}).filter(Boolean);
+    return ls.filter(function(l,i){return ls.indexOf(l)===i;}).slice(0,max||12);
+  }
+  function pares(sel){
+    var el=document.querySelector(sel); if(!el) return [];
+    var out=[];
+    el.querySelectorAll('tr').forEach(function(tr){
+      var tds=[].map.call(tr.querySelectorAll('td,th'),function(td){return td.innerText.trim();}).filter(Boolean);
+      if(tds.length>=2) out.push([tds[0],tds[tds.length-1]]);
+    });
+    return out.slice(0,14);
+  }
+  var ITENS=[
+    {id:'rescisao',titulo:'Rescisão e Férias',alvo:'#btnPrintRescisao',
+     bloco:function(){return {valor:txt('#resTotal'),rotulo:'Estimativa total a receber',
+       pares:[['Verbas rescisórias',txt('#resSubVerbas')],['FGTS + multa',txt('#resSubFgts')]].concat(
+         [].map.call(document.querySelectorAll('#resLista .verba-row'),function(r){
+           var nome=r.querySelector('.verba-name,.verba-title,strong,b');
+           var val=r.querySelector('.verba-val,.verba-value,.mono');
+           var ls=r.innerText.trim().split('\n').map(function(s){return s.trim();}).filter(Boolean);
+           return [nome?nome.innerText.trim():ls[0], val?val.innerText.trim():ls[ls.length-1]];
+         })),
+       linhas:[]};}},
+    {id:'dias',titulo:'Calculadora de dias',alvo:'#btnPrintDias',
+     bloco:function(){return {valor:txt('#diasQtd'),rotulo:'Quantidade de dias ('+txt('#diasIniTxt')+' até '+txt('#diasFimTxt')+')',
+       pares:pares('.dias-table'),linhas:[]};}},
+    {id:'contracheque',titulo:'Conferência de contracheque',alvo:'#btnPrintContracheque',
+     bloco:function(){return {valor:txt('#ccTotal'),rotulo:'Total de descontos ('+txt('#ccPct')+' do salário · '+txt('#ccStatus')+')',
+       pares:[].map.call(document.querySelectorAll('#ccTabela tr'),function(tr){
+         var td=tr.querySelectorAll('td'); if(td.length<4) return null;
+         return [td[0].innerText.trim()+' — '+td[1].innerText.trim()+' ('+td[2].innerText.trim()+')', td[3].innerText.trim()];
+       }).filter(Boolean),linhas:[]};}},
+    {id:'teste',titulo:'Teste com o seu salário',alvo:'#btnPrintTesteSalario',
+     bloco:function(){return {valor:txt('#ccTabSobra'),rotulo:'Sobra do salário',
+       pares:[['Salário bruto','R$ '+(document.getElementById('ccTabSal').value||'')],['INSS',txt('#ccTabInss')],['Imposto de Renda',txt('#ccTabIr')]],linhas:[]};}},
+    {id:'tradutor',titulo:'Carta traduzida',alvo:'#btnPrintTradutor',
+     bloco:function(){
+       var sub=[].map.call(document.querySelectorAll('#tradGlossario .glossary-item'),function(g){
+         var o=g.querySelector('.glossary-orig'),n=g.querySelector('.glossary-new');
+         return {gloss:true,selo:'',titulo:o?o.innerText.trim():'',valor:n?n.innerText.trim():'',obs:''};
+       });
+       var out=document.getElementById('tradOutput');
+       var gloss=document.getElementById('tradGlossario');
+       var printHtml='<h3 style="font-size:15px;color:#000;margin:0 0 8px">Tradução simplificada</h3>'
+         +'<div style="border:1px solid #94A3B8;border-radius:12px;padding:12px 14px;line-height:1.75;font-size:13.5px">'
+         +(out?out.innerHTML:'')+'</div>'
+         +(sub.length?'<p style="font-weight:800;margin:12px 0 6px;font-size:13.5px">Glossário dos termos encontrados:</p>'
+           +'<div style="display:grid;gap:10px">'+(gloss?gloss.innerHTML:'')+'</div>':'')
+         +'<div style="border:1px solid #94A3B8;border-radius:12px;padding:10px 14px;margin-top:12px;line-height:1.55;font-size:12.5px">'
+         +'<strong>Atenção:</strong> esta folha é só uma explicação da carta em português claro. Ela não substitui a carta original nem a orientação do banco ou de um advogado. Leve a carta original junto e confira nela o valor e o prazo. Se algo aqui estiver confuso ou diferente do original, respire e pergunte antes de brigar — leitura de foto pode trocar uma letra ou um número, e calma protege você.</div>';
+       return {valor:'',rotulo:'Tradução simplificada',pares:[],sub:sub,printHtml:printHtml,
+         linhas:linhasDe('#tradOutput',16).concat(sub.length?['Glossário dos termos encontrados:']:[]),
+         nota:'Atenção: esta folha é só uma explicação da carta em português claro. Ela não substitui a carta original nem a orientação do banco ou de um advogado. Leve a carta original junto e confira nela o valor e o prazo.'};}},
+    {id:'contas',titulo:'Contas do trabalhador',alvo:'#btnPrintContas',
+     bloco:function(){return {valor:'',rotulo:'',linhas:[],
+       pares:[].map.call(document.querySelectorAll('#panel-contas .bento-card'),function(c){
+         var ti=c.querySelector('.bento-card-title'),va=c.querySelector('.bento-card-val'),su=c.querySelector('.bento-card-sub');
+         return [(ti?ti.innerText.trim():'')+(su?' ('+su.innerText.trim()+')':''), va?va.innerText.trim():''];
+       })};}},
+    {id:'cpfcnpj',titulo:'CPF ou CNPJ 2027',alvo:'#btnCmpPrint',
+     bloco:function(){return {valor:'',rotulo:txt('#cmpVerdict'),linhas:[],pares:[],
+       sub:[].map.call(document.querySelectorAll('#cmpOut .tool-card'),function(c){
+         var h=c.querySelector('h3'),v=c.querySelector('.cmp-valor'),ps=c.querySelectorAll('p'),bd=c.querySelector('.cmp-badge');
+         return {selo:bd?bd.innerText.trim():'',titulo:h?h.innerText.trim():'',
+           valor:v?v.innerText.trim():'',obs:ps.length>1?ps[ps.length-1].innerText.trim():''};
+       })};}}
+  ];
+  var sel=new Set();
+  function atualizar(){
+    var n=0; sel.forEach(function(id){if(id.indexOf('ferr-')!==0)n++;});
+    n+=document.querySelectorAll('.tool-check:checked').length;
+    var bar=document.getElementById('selBar');
+    bar.style.display=n?'flex':'none';
+    document.getElementById('selCount').textContent=n+(n===1?' item selecionado':' itens selecionados');
+  }
+  ITENS.forEach(function(item){
+    var alvo=document.querySelector(item.alvo); if(!alvo) return;
+    var label=document.createElement('label'); label.className='sel-check';
+    label.innerHTML='<input type="checkbox"> Selecionar '+item.titulo;
+    label.querySelector('input').addEventListener('change',function(e){
+      if(e.target.checked) sel.add(item.id); else sel.delete(item.id); atualizar();
+    });
+    alvo.parentNode.insertBefore(label,alvo);
+  });
+  /* 16 ferramentas: quadradinhos que ja existem entram na mesma barra */
+  document.addEventListener('change',function(e){
+    if(e.target.classList&&e.target.classList.contains('tool-check')){
+      var id='ferr-'+e.target.dataset.fid;
+      if(e.target.checked) sel.add(id); else sel.delete(id); atualizar();
+    }
+  });
+  function corDoSelo(selo){
+    var s=(selo||'').toLowerCase();
+    if(s.indexOf('menor custo')>=0) return {bg:'#059669',borda:'#065F46',texto:'#FFFFFF',titulo:'#FFFFFF',obs:'#ECFDF5',seloBg:'#FFFFFF',seloTexto:'#065F46'};
+    if(s.indexOf('maior custo')>=0) return {bg:'#DC2626',borda:'#7F1D1D',texto:'#FFFFFF',titulo:'#FFFFFF',obs:'#FEF2F2',seloBg:'#FFFFFF',seloTexto:'#991B1B'};
+    if(s.indexOf('custa mais')>=0) return {bg:'#FEF2F2',borda:'#F87171',texto:'#B91C1C',titulo:'#7F1D1D',obs:'#7F1D1D',seloBg:'#FEE2E2',seloTexto:'#991B1B'};
+    if(s.indexOf('não se aplica')>=0||s.indexOf('nao se aplica')>=0) return {bg:'#FFF1F2',borda:'#FDA4AF',texto:'#E11D48',titulo:'#881337',obs:'#881337',seloBg:'#FFE4E6',seloTexto:'#BE123C'};
+    return {bg:'#F8FAFC',borda:'#CBD5E1',texto:'#475569',titulo:'#334155',obs:'#475569',seloBg:'#E2E8F0',seloTexto:'#475569'};
+  }
+  function blocos(){
+    var out=ITENS.filter(function(i){return sel.has(i.id);}).map(function(i){
+      var b=i.bloco(); b.titulo=i.titulo; return b;
+    });
+    document.querySelectorAll('.tool-check:checked').forEach(function(chk){
+      var card=chk.closest('.tool-card');
+      var titulo=card.querySelector('h3')?card.querySelector('h3').innerText.trim():'Ferramenta';
+      var res=card.querySelector('.tool-result');
+      out.push({titulo:titulo,valor:'',rotulo:'',pares:[],linhas:res?res.innerText.trim().split('\n').filter(Boolean):[]});
+    });
+    return out;
+  }
+  function limparSelecao(){
+    sel.clear();
+    document.querySelectorAll('.sel-check input').forEach(function(c){c.checked=false;});
+    document.querySelectorAll('.tool-check:checked').forEach(function(c){
+      c.checked=false; c.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+    document.querySelectorAll('.tool-card.selecionada').forEach(function(c){c.classList.remove('selecionada');});
+    atualizar();
+  }
+  /* Selecao so dentro da aba: trocou de aba, desmarca tudo.
+     Bloquinho gigante trava o celular e sai ilegivel. */
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click',limparSelecao);
+  });
+  document.querySelectorAll('.cat-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){setTimeout(atualizar,50);});
+  });
+  document.getElementById('selClear').addEventListener('click',limparSelecao);
+  document.getElementById('selPrint').addEventListener('click',function(){
+    var esc=function(s){return String(s).replace(/</g,'&lt;');};
+    document.getElementById('selPrintArea').innerHTML='<style>.term-mark{background:#fff;border:2px solid #334155;border-radius:8px;padding:1px 8px;font-weight:800;color:#000}.glossary-item{border:1px solid #CBD5E1;border-radius:9px;padding:7px 12px;font-size:12.5px}.glossary-orig{color:#000;text-decoration:line-through;display:block}.glossary-new{color:#000;font-weight:800}</style><div style="display:flex;justify-content:space-between;border-bottom:2px solid #14532D;padding-bottom:8px;margin-bottom:16px"><strong style="font-size:17px;color:#14532D">Direitos Claros <span style="font-weight:500;color:#000">· direitosclaros.com.br</span></strong><span>'+new Date().toLocaleDateString('pt-BR')+'</span></div>'+blocos().map(function(b){
+      if(b.printHtml) return '<div class="sel-bloco">'+b.printHtml+'</div>';
+      var h='<div class="sel-bloco"><h3>'+esc(b.titulo)+'</h3>';
+      if(b.rotulo) h+='<p>'+esc(b.rotulo)+'</p>';
+      if(b.valor) h+='<div class="sel-valor">'+esc(b.valor)+'</div>';
+      if(b.pares&&b.pares.length) h+='<table>'+b.pares.map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+esc(p[1])+'</td></tr>';}).join('')+'</table>';
+      (b.linhas||[]).forEach(function(l){h+='<p>'+esc(l)+'</p>';});
+      (b.sub||[]).forEach(function(s){
+        var cor=corDoSelo(s.selo);
+        h+='<div style="border:2px solid '+cor.borda+';background:'+cor.bg+';border-radius:12px;padding:12px 16px;margin-top:12px">'
+          +(s.selo?'<p style="display:inline-block;font-weight:800;background:'+cor.seloBg+';color:'+cor.seloTexto+';border-radius:999px;padding:3px 12px;margin:0">'+esc(s.selo)+'</p>':'')
+          +'<p style="font-weight:800;font-size:17px;margin:6px 0 2px;color:'+cor.titulo+(s.gloss?';text-decoration:line-through;font-weight:500':'')+'">'+esc(s.titulo)+'</p>'
+          +'<div class="sel-valor" style="font-size:24px;margin:2px 0;color:'+cor.texto+'">'+esc(s.valor)+'</div>'
+          +'<p style="color:'+cor.obs+'">'+esc(s.obs)+'</p></div>';
+      });
+      if(b.nota) h+='<div style="border:1px solid #94A3B8;border-radius:12px;padding:12px 16px;margin-top:14px"><p>'+esc(b.nota)+'</p></div>';
+      return h+'</div>';
+    }).join('');
+    document.body.classList.add('print-selecionados'); window.print();
+    setTimeout(function(){document.body.classList.remove('print-selecionados');},600);
+  });
+  document.getElementById('selWhats').addEventListener('click',function(){
+    var total=blocos().length;
+    if(total>4){
+      alert('Para o WhatsApp, selecione no máximo 4 de cada vez.\n\nCom mais que isso a imagem fica tão grande que não dá para ler nada no celular.\n\nVocê selecionou '+total+'. Desmarque alguns e tente de novo — ou use o botão Imprimir, que aceita todos de uma vez.');
+      return;
+    }
+    var bs=blocos(), W=1080, pad=56;
+    function quebrar(x,texto,maxLarg){
+      var palavras=String(texto).split(/\s+/), linhas=[], atual='';
+      palavras.forEach(function(p){
+        var teste=atual?atual+' '+p:p;
+        if(x.measureText(teste).width>maxLarg&&atual){linhas.push(atual);atual=p;}else atual=teste;
+      });
+      if(atual)linhas.push(atual);
+      return linhas;
+    }
+    var med=document.createElement('canvas').getContext('2d');
+    bs.forEach(function(b){
+      b._linhas=[];
+      if(b.rotulo){med.font='600 30px system-ui,sans-serif';b._linhas=b._linhas.concat(quebrar(med,b.rotulo,W-pad*2-72));}
+      (b.pares||[]).forEach(function(p){med.font='500 30px system-ui,sans-serif';b._linhas=b._linhas.concat(quebrar(med,p[0]+':  '+p[1],W-pad*2-72));});
+      (b.linhas||[]).forEach(function(l){med.font='500 30px system-ui,sans-serif';b._linhas=b._linhas.concat(quebrar(med,l,W-pad*2-72));});
+      if(b.nota){med.font='500 28px system-ui,sans-serif';b._nota=quebrar(med,b.nota,W-pad*2-72);}else b._nota=[];
+      b._subH=(b.sub||[]).map(function(s){
+        med.font='500 29px system-ui,sans-serif';
+        s._obs=quebrar(med,s.obs,W-pad*2-72-48);
+        return 44+(s.selo?38:0)+58+s._obs.length*40+26;
+      });
+      b._h=78+(b.valor?72:0)+b._linhas.length*42+b._subH.reduce(function(a,v){return a+v+18;},0)+(b._nota.length?b._nota.length*38+36:0)+34;
+    });
+    var H=190+bs.reduce(function(a,b){return a+b._h+28;},0)+110;
+    var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+    var x=cv.getContext('2d');
+    x.fillStyle='#052e22'; x.fillRect(0,0,W,H);
+    x.fillStyle='#ffffff'; x.font='800 46px system-ui,sans-serif'; x.fillText('Direitos Claros',pad,84);
+    x.fillStyle='#7ee2b8'; x.font='600 30px system-ui,sans-serif'; x.fillText('Seus resultados selecionados',pad,132);
+    var y=190;
+    bs.forEach(function(b){
+      x.fillStyle='#ffffff'; x.beginPath(); x.roundRect(pad,y,W-pad*2,b._h,28); x.fill();
+      var cy=y+58;
+      x.fillStyle='#052e22'; x.font='800 37px system-ui,sans-serif';
+      x.fillText(b.titulo,pad+36,cy); cy+=16;
+      if(b.valor){cy+=56;x.fillStyle='#047857';x.font='800 54px system-ui,sans-serif';x.fillText(b.valor,pad+36,cy);cy+=16;}
+      x.fillStyle='#334155'; x.font='500 30px system-ui,sans-serif';
+      b._linhas.forEach(function(l){cy+=42;x.fillText(l,pad+36,cy);});
+      (b.sub||[]).forEach(function(s,si){
+        cy+=18;
+        var sh=b._subH[si];
+        var cor=corDoSelo(s.selo);
+        x.fillStyle=cor.bg; x.beginPath(); x.roundRect(pad+24,cy,W-pad*2-48,sh,20); x.fill();
+        x.strokeStyle=cor.borda; x.lineWidth=3; x.stroke();
+        var sy=cy+44;
+        if(s.selo){x.font='800 27px system-ui,sans-serif';var largSelo=x.measureText(s.selo).width+36;
+          x.fillStyle=cor.seloBg; x.beginPath(); x.roundRect(pad+48,sy-34,largSelo,44,22); x.fill();
+          x.fillStyle=cor.seloTexto; x.fillText(s.selo,pad+66,sy); sy+=38;}
+        x.fillStyle=cor.titulo; x.font=(s.gloss?'500 30px':'800 34px')+' system-ui,sans-serif'; x.fillText(s.titulo,pad+48,sy);
+        if(s.gloss){var largT=x.measureText(s.titulo).width;x.strokeStyle=cor.titulo;x.lineWidth=2;x.beginPath();x.moveTo(pad+48,sy-10);x.lineTo(pad+48+largT,sy-10);x.stroke();}
+        sy+=58;
+        x.fillStyle=cor.texto; x.font='800 44px system-ui,sans-serif'; x.fillText(s.valor,pad+48,sy);
+        x.fillStyle=cor.obs; x.font='500 29px system-ui,sans-serif';
+        s._obs.forEach(function(l){sy+=40;x.fillText(l,pad+48,sy);});
+        cy+=sh;
+      });
+      if(b._nota.length){cy+=24;x.strokeStyle='#94A3B8';x.lineWidth=2;x.beginPath();x.roundRect(pad+24,cy,W-pad*2-48,b._nota.length*38+28,16);x.stroke();
+        x.fillStyle='#334155';x.font='500 28px system-ui,sans-serif';
+        b._nota.forEach(function(l){cy+=38;x.fillText(l,pad+48,cy);});}
+      y+=b._h+28;
+    });
+    x.fillStyle='#7ee2b8'; x.font='600 28px system-ui,sans-serif';
+    x.fillText('direitosclaros.com.br — grátis, sem cadastro',pad,H-48);
+    cv.toBlob(function(blob){
+      var file=new File([blob],'direitos-claros-bloquinhos.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        navigator.share({files:[file],title:'Direitos Claros',text:'Meus resultados do Direitos Claros'}).catch(function(){});
+      }else{
+        var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='direitos-claros-bloquinhos.png'; a.click();
+        alert('Imagem dos bloquinhos baixada. Anexe ela na conversa do WhatsApp.');
+      }
+    },'image/png');
+  });
+})();
+</script>
 </body>
 </html>
