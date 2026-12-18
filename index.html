@@ -2854,7 +2854,7 @@ Plano de saúde 95,50</textarea>
             <a class="btn-app-download" href="/app/direitos-claros.apk" download>⬇ Baixar o aplicativo Android</a>
             <a href="https://direitos-claros.br.uptodown.com/android" title="Baixar Direitos Claros no Uptodown" style="display:inline-flex;align-items:center;gap:10px;background:#0b1220;color:#fff;border:1px solid #2b3a55;border-radius:999px;padding:20px 44px;font-size:20px;font-weight:800;min-height:64px;text-decoration:none">⬇ Baixar no Uptodown</a>
           </div>
-          <p class="app-meta"><b>Versão 3.4.3 · cerca de 9 MB · Android 7 ou mais novo.</b><br>O aplicativo ainda não está na Play Store: ao instalar, o celular pode pedir para você permitir a instalação. Baixe só daqui, do direitosclaros.com.br — se alguém mandar o arquivo por outro lugar, não instale.</p>
+          <p class="app-meta"><b>Versão 3.4.4 · cerca de 9 MB · Android 7 ou mais novo.</b><br>O aplicativo ainda não está na Play Store: ao instalar, o celular pode pedir para você permitir a instalação. Baixe só daqui, do direitosclaros.com.br — se alguém mandar o arquivo por outro lugar, não instale.</p>
         </div>
       </div>
       <div class="app-art">
@@ -5750,7 +5750,7 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
 @media print{
  body.print-selecionados .tab-panel,body.print-selecionados .faq-section,body.print-selecionados .app-download,body.print-selecionados main.container,body.print-selecionados .site-footer,#selBar{display:none!important}
  body.print-selecionados #selPrintArea{display:block!important;color:#000}
- .sel-bloco{border:1.5px solid #059669;border-radius:14px;padding:14px 16px;margin-bottom:14px;break-inside:avoid;break-after:page;background:#fff;font-size:13.5px}.sel-bloco:last-child{break-after:auto}
+ .sel-bloco{border:1.5px solid #059669;border-radius:14px;padding:14px 16px;margin-bottom:14px;break-inside:avoid;break-after:page;background:#fff;font-size:13.5px}.sel-bloco:last-child{break-after:auto}.sel-bloco.sel-junto{break-after:auto}
  .sel-bloco h3{margin:0 0 4px;font-size:20px;color:#052e22}
  .sel-bloco .sel-valor{font-size:30px;font-weight:800;color:#047857;margin:6px 0 12px}
  .sel-bloco table{width:100%;border-collapse:collapse;font-size:15px}
@@ -5885,7 +5885,7 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
       var card=chk.closest('.tool-card');
       var titulo=card.querySelector('h3')?card.querySelector('h3').innerText.trim():'Ferramenta';
       var res=card.querySelector('.tool-result');
-      out.push({titulo:titulo,valor:'',rotulo:'',pares:[],linhas:res?res.innerText.trim().split('\n').filter(Boolean):[]});
+      out.push({ferramenta:true,titulo:titulo,valor:'',rotulo:'',pares:[],linhas:res?res.innerText.trim().split('\n').filter(Boolean):[]});
     });
     return out;
   }
@@ -5911,7 +5911,7 @@ ${v.quem==='pai'&&v.cidada==='sim'?'Peça a prorrogação em até 2 dias úteis 
     var esc=function(s){return String(s).replace(/</g,'&lt;');};
     document.getElementById('selPrintArea').innerHTML='<style>.term-mark{background:#fff;border:2px solid #334155;border-radius:8px;padding:1px 8px;font-weight:800;color:#000}.glossary-item{border:1px solid #CBD5E1;border-radius:9px;padding:7px 12px;font-size:12.5px}.glossary-orig{color:#000;text-decoration:line-through;display:block}.glossary-new{color:#000;font-weight:800}</style><div style="display:flex;justify-content:space-between;border-bottom:2px solid #14532D;padding-bottom:8px;margin-bottom:16px"><strong style="font-size:17px;color:#14532D">Direitos Claros <span style="font-weight:500;color:#000">· direitosclaros.com.br</span></strong><span>'+new Date().toLocaleDateString('pt-BR')+'</span></div>'+blocos().map(function(b){
       if(b.printHtml) return '<div class="sel-bloco">'+b.printHtml+'</div>';
-      var h='<div class="sel-bloco"><h3>'+esc(b.titulo)+'</h3>';
+      var h='<div class="sel-bloco'+(b.ferramenta?' sel-junto':'')+'"><h3>'+esc(b.titulo)+'</h3>';
       if(b.rotulo) h+='<p>'+esc(b.rotulo)+'</p>';
       if(b.valor) h+='<div class="sel-valor">'+esc(b.valor)+'</div>';
       if(b.pares&&b.pares.length) h+='<table>'+b.pares.map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+esc(p[1])+'</td></tr>';}).join('')+'</table>';
